@@ -3,6 +3,7 @@ import { ref } from "vue";
 
 import { request } from "../api/client";
 import type {
+  JdAnalysis,
   LlmSettings,
   SessionDetail,
   SessionSummary,
@@ -58,6 +59,60 @@ export const useSessionStore = defineStore("session", () => {
       remember(detail);
       return detail;
     });
+  }
+
+  async function sessionAction(
+    id: string,
+    path: string,
+    init?: RequestInit,
+  ): Promise<SessionDetail> {
+    return withLoading(async () => {
+      const detail = await request<SessionDetail>(
+        `/api/sessions/${encodeURIComponent(id)}${path}`,
+        init,
+      );
+      remember(detail);
+      return detail;
+    });
+  }
+
+  async function uploadResume(id: string, file: File): Promise<SessionDetail> {
+    const form = new FormData();
+    form.append("file", file);
+    // No manual Content-Type: the browser must add the multipart boundary.
+    return sessionAction(id, "/resume", { method: "POST", body: form });
+  }
+
+  async function pasteResume(id: string, text: string): Promise<SessionDetail> {
+    return sessionAction(id, "/resume-text", {
+      method: "POST",
+      body: JSON.stringify({ text }),
+    });
+  }
+
+  async function analyzeJd(id: string, text: string): Promise<SessionDetail> {
+    return sessionAction(id, "/jd", {
+      method: "POST",
+      body: JSON.stringify({ text }),
+    });
+  }
+
+  async function updateJd(id: string, jd: JdAnalysis): Promise<SessionDetail> {
+    return sessionAction(id, "/jd", {
+      method: "PUT",
+      body: JSON.stringify(jd),
+    });
+  }
+
+  async function saveContext(id: string, text: string): Promise<SessionDetail> {
+    return sessionAction(id, "/context", {
+      method: "POST",
+      body: JSON.stringify({ text }),
+    });
+  }
+
+  async function analyze(id: string): Promise<SessionDetail> {
+    return sessionAction(id, "/analyze", { method: "POST" });
   }
 
   async function createSession(title = ""): Promise<SessionDetail> {
@@ -123,6 +178,12 @@ export const useSessionStore = defineStore("session", () => {
     loading,
     fetchSessions,
     fetchSession,
+    uploadResume,
+    pasteResume,
+    analyzeJd,
+    updateJd,
+    saveContext,
+    analyze,
     createSession,
     deleteSession,
     clearAll,

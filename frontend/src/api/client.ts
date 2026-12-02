@@ -38,7 +38,9 @@ function parseError(body: unknown): { code: string; message: string; issues: unk
 
 export async function request<T>(path: string, init?: RequestInit): Promise<T> {
   const headers: Record<string, string> = { Accept: "application/json" };
-  if (init?.body !== undefined) {
+  // FormData bodies need the browser-generated multipart boundary; only JSON
+  // bodies get an explicit content type.
+  if (init?.body !== undefined && !(init.body instanceof FormData)) {
     headers["Content-Type"] = "application/json";
   }
 
