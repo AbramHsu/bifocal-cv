@@ -64,7 +64,7 @@ LLM_ERROR_STATUS = {
 def create_app(settings: Settings | None = None) -> FastAPI:
     settings = settings or get_settings()
     settings.data_dir.mkdir(parents=True, exist_ok=True)
-    app = FastAPI(title="opresume")
+    app = FastAPI(title="bifocal")
     db = Database(settings.db_url)
     db.create_all()
     app.state.settings = settings

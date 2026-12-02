@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Manual real-LLM smoke test for opresume.
+"""Manual real-LLM smoke test for bifocal.
 
 This is not part of pytest. It drives a **running** backend through the whole
 pipeline with the files in ``examples/`` and therefore makes real model calls
@@ -126,7 +126,7 @@ def _write_export(
             )
             return None
         raise
-    path = out_dir / f"opresume-smoke.{fmt}"
+    path = out_dir / f"bifocal-smoke.{fmt}"
     path.write_bytes(data)
     print(f"已导出 {fmt.upper()}：{path}")
     return path
@@ -140,7 +140,7 @@ def run(args: argparse.Namespace) -> int:
         return dotenv.get(name) or os.environ.get(name, "")
 
     env_model = setting("LLM_MODEL") or "（.env 未配置 LLM_MODEL）"
-    print("== opresume 真实模型冒烟 ==")
+    print("== bifocal 真实模型冒烟 ==")
     print(f".env：{dotenv_path if dotenv_path.is_file() else '（未找到）'}")
     print(f"LLM_MODEL：{env_model}")
     print(f"LLM_BASE_URL：{setting('LLM_BASE_URL') or '（未配置）'}")
@@ -214,7 +214,7 @@ def run(args: argparse.Namespace) -> int:
         backend.post_json(f"/api/sessions/{sid}/fact-check/acknowledge")
         print("无依据条目：已按要求记录为知情确认。")
 
-    out_dir = args.output_dir or Path(tempfile.mkdtemp(prefix="opresume-smoke-"))
+    out_dir = args.output_dir or Path(tempfile.mkdtemp(prefix="bifocal-smoke-"))
     out_dir.mkdir(parents=True, exist_ok=True)
     docx_path = _write_export(backend, sid, "docx", out_dir)
     pdf_path = _write_export(backend, sid, "pdf", out_dir)
@@ -237,7 +237,7 @@ def main(argv: list[str] | None = None) -> int:
         sys.stdout.reconfigure(encoding="utf-8", errors="replace")
 
     parser = argparse.ArgumentParser(
-        description="用真实模型跑一遍 opresume 全流程（会产生费用，必须加 --yes）。"
+        description="用真实模型跑一遍 bifocal 全流程（会产生费用，必须加 --yes）。"
     )
     parser.add_argument(
         "--yes",

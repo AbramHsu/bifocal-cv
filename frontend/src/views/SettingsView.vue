@@ -152,7 +152,7 @@ async function testConnection(): Promise<void> {
     <header>
       <h1 class="page-title">模型设置</h1>
       <p class="mt-3 max-w-xl text-[13.5px] leading-7 text-ink-soft">
-        opresume 通过 OpenAI 兼容接口调用你选择的模型。填好后先保存，再测试连接。
+        bifocal 通过 OpenAI 兼容接口调用你选择的模型。填好后先保存，再测试连接。
       </p>
     </header>
 

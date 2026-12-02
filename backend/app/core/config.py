@@ -21,7 +21,7 @@ class Settings(BaseSettings):
 
     @property
     def db_url(self) -> str:
-        return f"sqlite:///{(self.data_dir / 'opresume.db').as_posix()}"
+        return f"sqlite:///{(self.data_dir / 'bifocal.db').as_posix()}"
 
 
 @lru_cache

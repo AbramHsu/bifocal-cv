@@ -3,7 +3,7 @@ from fastapi.testclient import TestClient
 from app.core.config import Settings
 from app.main import create_app
 
-INDEX_HTML = "<!doctype html><html><body><div id=\"app\">opresume test build</div></body></html>"
+INDEX_HTML = "<!doctype html><html><body><div id=\"app\">bifocal test build</div></body></html>"
 
 
 def _client_with_dist(tmp_path) -> TestClient:
@@ -21,7 +21,7 @@ def test_serves_index_for_root_and_history_urls(tmp_path):
     for path in ("/", "/sessions/abc", "/sessions/abc/report", "/settings"):
         response = client.get(path)
         assert response.status_code == 200, path
-        assert "opresume test build" in response.text, path
+        assert "bifocal test build" in response.text, path
 
 
 def test_serves_assets_and_keeps_api_json(tmp_path):

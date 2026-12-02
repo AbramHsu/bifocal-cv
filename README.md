@@ -1,8 +1,10 @@
-# opresume 简历优化
+# Bifocal — 双镜头简历优化
+
+> 双镜头看简历，零虚构改写。 · Two lenses. Zero fabrication.
 
 自托管、单用户的简历优化工具。上传简历、粘贴职位描述（JD），得到一个可导出、经过事实核查的改写版本。
 
-**English summary:** opresume is a self-hosted, single-user resume optimizer. Upload a PDF/DOCX/TXT resume and paste a job description; it extracts structured facts, scores the match from both a recruiter/ATS screening view and a hiring-manager competitiveness view, lists evidence-backed matches and severity-ranked gaps, offers a one-page gap supplement, and produces a fact-checked rewrite you can export as DOCX or PDF, plus interview preparation. Everything runs locally with SQLite, resume content is sent only to the OpenAI-compatible LLM endpoint you configure, and there is no telemetry, account system, or shipped vendor key. The rest of this README is in Chinese.
+**English summary:** Bifocal is a self-hosted, single-user resume optimizer. Upload a PDF/DOCX/TXT resume and paste a job description; it extracts structured facts, scores the match from both a recruiter/ATS screening view and a hiring-manager competitiveness view, lists evidence-backed matches and severity-ranked gaps, offers a one-page gap supplement, and produces a fact-checked rewrite you can export as DOCX or PDF, plus interview preparation. Everything runs locally with SQLite, resume content is sent only to the OpenAI-compatible LLM endpoint you configure, and there is no telemetry, account system, or shipped vendor key. The rest of this README is in Chinese.
 
 ## 这是什么
 
@@ -20,7 +22,7 @@
 
 > 截图占位（Screenshot placeholder）：发布前将界面截图保存为 `docs/screenshot.png`，再把下面这行换成图片引用即可。
 >
-> `![opresume 界面](docs/screenshot.png)`
+> `![bifocal 界面](docs/screenshot.png)`
 
 ## 快速开始（Docker Compose）
 
@@ -106,7 +108,7 @@ Ollama 不校验 key，随便填一个非空值即可。若用 Docker 运行而 
 ## 隐私
 
 - 单用户、无账号、无登录；默认只监听 `127.0.0.1`，请不要把它直接暴露到公网。
-- 数据保存在本机 SQLite（`data/opresume.db`），上传的简历文件在 `data/uploads/`，导出的文件也在本机生成。
+- 数据保存在本机 SQLite（`data/bifocal.db`），上传的简历文件在 `data/uploads/`，导出的文件也在本机生成。
 - 简历、JD 和你补充的上下文**只会**发送给你配置的 LLM 端点。使用 DeepSeek / OpenAI 等云端服务时，这些内容会按该服务商的条款离开你的机器；使用本机 Ollama 时则不会。
 - 没有遥测、没有埋点、没有统计上报，不包含任何厂商 API key，也不会向其他第三方服务发送数据。
 

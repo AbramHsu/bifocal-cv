@@ -10,7 +10,7 @@ import { RouterLink, RouterView } from "vue-router";
       >
         <RouterLink to="/" class="group flex items-baseline gap-3">
           <span class="font-display text-[1.6rem] leading-none tracking-tight text-ink">
-            opresume<span class="text-accent">.</span>
+            bifocal<span class="text-accent">.cv</span>
           </span>
           <span class="hidden text-[12.5px] text-ink-faint sm:inline">
             简历与岗位的距离，看清再改
