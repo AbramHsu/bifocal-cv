@@ -1,0 +1,116 @@
+{
+  "title": "高级后端工程师",
+  "company": "某跨境电商平台",
+  "seniority": "高级",
+  "domain": "跨境电商 / 交易与订单",
+  "responsibilities": [
+    {
+      "text": "负责订单与交易核心链路的架构设计与研发，保障大促期间的系统稳定性。",
+      "basis": "explicit"
+    },
+    {
+      "text": "推动服务治理与可观测性建设，持续降低线上故障定位时间。",
+      "basis": "explicit"
+    },
+    {
+      "text": "参与技术方案评审，指导初级工程师成长。",
+      "basis": "inferred"
+    }
+  ],
+  "must_have": [
+    {
+      "id": "m1",
+      "text": "5 年以上后端开发经验，熟悉 Python 或 Go。",
+      "category": "experience",
+      "basis": "explicit"
+    },
+    {
+      "id": "m2",
+      "text": "熟悉 MySQL、Redis、Kafka 等常用存储与消息中间件。",
+      "category": "skill",
+      "basis": "explicit"
+    },
+    {
+      "id": "m3",
+      "text": "具备高并发、分布式系统的设计与排障能力。",
+      "category": "skill",
+      "basis": "explicit"
+    },
+    {
+      "id": "m4",
+      "text": "本科及以上学历，计算机相关专业。",
+      "category": "education",
+      "basis": "explicit"
+    }
+  ],
+  "nice_to_have": [
+    {
+      "id": "n1",
+      "text": "有 Kubernetes 与云原生落地经验。",
+      "category": "skill",
+      "basis": "explicit"
+    },
+    {
+      "id": "n2",
+      "text": "有跨境电商或支付业务背景。",
+      "category": "experience",
+      "basis": "explicit"
+    },
+    {
+      "id": "n3",
+      "text": "有开源项目贡献或技术分享经历。",
+      "category": "experience",
+      "basis": "inferred"
+    }
+  ],
+  "hard_constraints": [
+    {
+      "id": "h1",
+      "text": "工作地点：上海，需接受大促期间的短期值守。",
+      "type": "location",
+      "basis": "explicit"
+    },
+    {
+      "id": "h2",
+      "text": "具备合法的工作授权，可全职到岗。",
+      "type": "authorization",
+      "basis": "explicit"
+    },
+    {
+      "id": "h3",
+      "text": "英文可作为工作语言，能阅读英文技术文档。",
+      "type": "language",
+      "basis": "explicit"
+    }
+  ],
+  "keywords": [
+    "订单系统",
+    "高并发",
+    "分布式",
+    "Python",
+    "Go",
+    "MySQL",
+    "Redis",
+    "Kafka",
+    "Kubernetes",
+    "可观测性",
+    "跨境电商"
+  ],
+  "signals": [
+    {
+      "text": "强调大促值守与稳定性，说明业务有明显的流量峰值，团队处于高压交付节奏。",
+      "basis": "inferred",
+      "confidence": "medium"
+    },
+    {
+      "text": "提及指导初级工程师，暗示该岗位需要承担一定的技术带教职责。",
+      "basis": "inferred",
+      "confidence": "low"
+    },
+    {
+      "text": "JD 明确要求 5 年以上经验，团队期望候选人能独立负责核心链路。",
+      "basis": "explicit",
+      "confidence": "high"
+    }
+  ]
+}
