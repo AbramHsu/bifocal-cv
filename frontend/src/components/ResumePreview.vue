@@ -365,7 +365,7 @@ watch(
             </p>
             <span class="text-[12px] text-ink-faint">
               {{ [item.start, item.end].filter(Boolean).join(" – ") }}
-              <template v-if="item.gpa !== null && item.gpa !== ''"> · GPA {{ item.gpa }}</template>
+              <template v-if="item.gpa != null && item.gpa !== ''"> · GPA {{ item.gpa }}</template>
             </span>
           </div>
         </div>

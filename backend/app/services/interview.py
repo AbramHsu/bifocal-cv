@@ -13,7 +13,7 @@ import json
 from sqlalchemy.orm import Session
 
 from app.core.errors import AppError
-from app.core.prompts import compose_system
+from app.core.prompts import compose_system, wrap_untrusted
 from app.models.entities import (
     InterviewPrepRecord,
     MatchReportRecord,
@@ -78,9 +78,11 @@ def run_interview_prep(
     system, version = compose_system(
         role=INTERVIEW_ROLE,
         prompt_name="interview_prep",
-        match_json=json.dumps(report.json or {}, ensure_ascii=False),
-        optimized_resume_json=json.dumps(
-            optimized.json or {}, ensure_ascii=False
+        match_json=wrap_untrusted(
+            "MATCH_JSON", json.dumps(report.json or {}, ensure_ascii=False)
+        ),
+        optimized_resume_json=wrap_untrusted(
+            "OPTIMIZED_JSON", json.dumps(optimized.json or {}, ensure_ascii=False)
         ),
         output_language="中文",
     )

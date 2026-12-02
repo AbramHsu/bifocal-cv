@@ -68,8 +68,12 @@ def _compose(
     return compose_system(
         role=MATCH_ROLE,
         prompt_name="match",
-        resume_json=json.dumps(resume.extracted_json or {}, ensure_ascii=False),
-        jd_json=json.dumps(jd.analyzed_json or {}, ensure_ascii=False),
+        resume_json=wrap_untrusted(
+            "RESUME_JSON", json.dumps(resume.extracted_json or {}, ensure_ascii=False)
+        ),
+        jd_json=wrap_untrusted(
+            "JD_JSON", json.dumps(jd.analyzed_json or {}, ensure_ascii=False)
+        ),
         # Context is background only; when absent the section stays empty.
         extra_context=wrap_untrusted("EXTRA_CONTEXT", context_text)
         if context_text

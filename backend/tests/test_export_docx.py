@@ -37,6 +37,12 @@ def test_export_filename_is_safe():
     assert export_filename("张/三", "后端:工程师", "docx") == "张三-后端工程师-简历.docx"
 
 
+def test_export_filename_omits_empty_title():
+    # The JD title may be absent; the 简历 suffix must appear exactly once.
+    assert export_filename("张三", "", "docx") == "张三-简历.docx"
+    assert export_filename("张三", "   ", "pdf") == "张三-简历.pdf"
+
+
 def test_export_requires_acknowledgment(client, app):
     sid = _rewritten_with_unsupported(client, app)
     response = client.get(f"/api/sessions/{sid}/export?format=docx")

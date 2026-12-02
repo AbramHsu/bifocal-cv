@@ -160,11 +160,18 @@ def run_rewrite(
     system, version = compose_system(
         role=REWRITE_ROLE,
         prompt_name="rewrite",
-        resume_json=json.dumps(resume.extracted_json or {}, ensure_ascii=False),
-        jd_json=json.dumps(jd.analyzed_json or {}, ensure_ascii=False),
-        match_json=json.dumps(report.json or {}, ensure_ascii=False),
-        supplements_json=json.dumps(
-            _supplement_payload(supplements), ensure_ascii=False
+        resume_json=wrap_untrusted(
+            "RESUME_JSON", json.dumps(resume.extracted_json or {}, ensure_ascii=False)
+        ),
+        jd_json=wrap_untrusted(
+            "JD_JSON", json.dumps(jd.analyzed_json or {}, ensure_ascii=False)
+        ),
+        match_json=wrap_untrusted(
+            "MATCH_JSON", json.dumps(report.json or {}, ensure_ascii=False)
+        ),
+        supplements_json=wrap_untrusted(
+            "SUPPLEMENTS_JSON",
+            json.dumps(_supplement_payload(supplements), ensure_ascii=False),
         ),
         output_language="中文",
     )

@@ -22,7 +22,7 @@ from typing import ClassVar
 from sqlalchemy.orm import Session
 
 from app.core.errors import AppError
-from app.core.prompts import compose_system
+from app.core.prompts import compose_system, wrap_untrusted
 from app.models.entities import (
     FactCheckRecord,
     OptimizedResumeRecord,
@@ -242,8 +242,12 @@ def _repair(
     system, version = compose_system(
         role=REPAIR_ROLE,
         prompt_name="rewrite_repair",
-        optimized_resume_json=json.dumps(optimized.json or {}, ensure_ascii=False),
-        issues_json=json.dumps(unsupported, ensure_ascii=False),
+        optimized_resume_json=wrap_untrusted(
+            "OPTIMIZED_JSON", json.dumps(optimized.json or {}, ensure_ascii=False)
+        ),
+        issues_json=wrap_untrusted(
+            "ISSUES_JSON", json.dumps(unsupported, ensure_ascii=False)
+        ),
         output_language="中文",
     )
     data = llm.chat_json(
@@ -303,11 +307,16 @@ def run_fact_check(
     system, version = compose_system(
         role=FACT_CHECK_ROLE,
         prompt_name="fact_check",
-        original_resume_json=json.dumps(resume_json, ensure_ascii=False),
-        supplements_json=json.dumps(
-            _supplements_payload(supplements), ensure_ascii=False
+        original_resume_json=wrap_untrusted(
+            "RESUME_JSON", json.dumps(resume_json, ensure_ascii=False)
         ),
-        optimized_resume_json=json.dumps(optimized_payload, ensure_ascii=False),
+        supplements_json=wrap_untrusted(
+            "SUPPLEMENTS_JSON",
+            json.dumps(_supplements_payload(supplements), ensure_ascii=False),
+        ),
+        optimized_resume_json=wrap_untrusted(
+            "OPTIMIZED_JSON", json.dumps(optimized_payload, ensure_ascii=False)
+        ),
         output_language="中文",
     )
     data = llm.chat_json(

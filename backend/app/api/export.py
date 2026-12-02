@@ -39,7 +39,6 @@ router = APIRouter(prefix="/api/sessions", tags=["export"])
 SUPPORTED_FORMATS = frozenset({"docx", "pdf"})
 UNSUPPORTED_FORMAT = "暂不支持该导出格式，请使用 docx 或 pdf。"
 MISSING_OPTIMIZED = "请先完成改写，再导出简历。"
-DEFAULT_TITLE = "简历"
 
 DOCX_MEDIA_TYPE = (
     "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
@@ -131,7 +130,7 @@ def export_session(
 
     basics = resume.get("basics")
     name = basics.get("name") if isinstance(basics, dict) else ""
-    filename = export_filename(name, _jd_title(db, session) or DEFAULT_TITLE, format)
+    filename = export_filename(name, _jd_title(db, session), format)
     headers = {
         "Content-Disposition": (
             f"attachment; filename*=UTF-8''{quote(filename, safe='')}"
