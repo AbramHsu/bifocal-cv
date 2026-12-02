@@ -10,6 +10,10 @@ The supplement schemas carry the truth gate: a brand-new experience is only
 accepted when the user supplied its company/title/start/end *and* explicitly
 confirmed it as true. The gate lives in the Pydantic model so it applies at the
 API boundary, before any service touches the session.
+
+``InterviewPrep`` is the interview-preparation output; :func:`normalize_interview_prep`
+coerces arbitrary LLM output into it without raising, so a partial response
+still yields usable advice.
 """
 
 from __future__ import annotations
@@ -205,3 +209,100 @@ def normalize_fact_check(data: dict | None) -> FactCheckReport:
     for claim in claims:
         summary[claim.status] += 1
     return FactCheckReport(claims=claims, summary=summary, repaired=False)
+
+
+class PriorityGap(_Model):
+    """A gap worth preparing for, ordered by importance by the model."""
+
+    area: str = ""
+    why: str = ""
+    how: str = ""
+
+
+class LikelyQuestion(_Model):
+    question: str = ""
+    why_asked: str = ""
+    how_to_answer: str = ""
+    evidence_to_prepare: list[str] = Field(default_factory=list)
+
+
+class CapabilityItem(_Model):
+    area: str = ""
+    why: str = ""
+    how_to_build: str = ""
+    timeframe: str = ""
+
+
+class InterviewPrep(_Model):
+    priority_gaps: list[PriorityGap] = Field(default_factory=list)
+    likely_questions: list[LikelyQuestion] = Field(default_factory=list)
+    capability_plan: list[CapabilityItem] = Field(default_factory=list)
+
+
+def _entries(value: object) -> list[dict]:
+    """Keep only object entries; junk in a list is dropped, never raised on."""
+    if not isinstance(value, list):
+        return []
+    return [entry for entry in value if isinstance(entry, dict)]
+
+
+def _evidence(value: object) -> list[str]:
+    """Coerce ``evidence_to_prepare`` to a list of strings.
+
+    The prompt asks for a list, but a model may return a bare string or a list
+    with non-string entries; neither may break the response.
+    """
+    if isinstance(value, str):
+        return [value] if value.strip() else []
+    if not isinstance(value, list):
+        return []
+    return [item for item in value if isinstance(item, str)]
+
+
+def _priority_gaps(value: object) -> list[PriorityGap]:
+    return [
+        PriorityGap(
+            area=_text(entry.get("area")),
+            why=_text(entry.get("why")),
+            how=_text(entry.get("how")),
+        )
+        for entry in _entries(value)
+    ]
+
+
+def _likely_questions(value: object) -> list[LikelyQuestion]:
+    return [
+        LikelyQuestion(
+            question=_text(entry.get("question")),
+            why_asked=_text(entry.get("why_asked")),
+            how_to_answer=_text(entry.get("how_to_answer")),
+            evidence_to_prepare=_evidence(entry.get("evidence_to_prepare")),
+        )
+        for entry in _entries(value)
+    ]
+
+
+def _capability_plan(value: object) -> list[CapabilityItem]:
+    return [
+        CapabilityItem(
+            area=_text(entry.get("area")),
+            why=_text(entry.get("why")),
+            how_to_build=_text(entry.get("how_to_build")),
+            timeframe=_text(entry.get("timeframe")),
+        )
+        for entry in _entries(value)
+    ]
+
+
+def normalize_interview_prep(data: dict | None) -> InterviewPrep:
+    """Coerce arbitrary interview-prep output into an :class:`InterviewPrep`.
+
+    Missing or malformed keys become empty lists or empty strings; this never
+    raises, so a partially valid model response still produces usable advice.
+    """
+    raw = _mapping(data)
+    return InterviewPrep(
+        priority_gaps=_priority_gaps(raw.get("priority_gaps")),
+        likely_questions=_likely_questions(raw.get("likely_questions")),
+        capability_plan=_capability_plan(raw.get("capability_plan")),
+    )
