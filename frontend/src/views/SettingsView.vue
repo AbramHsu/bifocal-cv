@@ -253,11 +253,16 @@ async function testConnection(): Promise<void> {
           </div>
         </div>
 
-        <p
-          class="mt-10 border-l-2 border-accent bg-accent-soft px-4 py-3 text-[12.5px] leading-6 text-ink-soft"
+        <div
+          class="mt-10 space-y-2 border-l-2 border-accent bg-accent-soft px-4 py-3 text-[12.5px] leading-6 text-ink-soft"
         >
-          API Key 只保存在本机 SQLite 数据库（明文），除你配置的模型接口外，不会发送到任何地方。
-        </p>
+          <p>
+            API Key 只保存在本机 SQLite 数据库（明文），除你配置的模型接口外，不会发送到任何地方。
+          </p>
+          <p>
+            使用本工具时，简历、岗位 JD、补充内容与报告等文本会发送到你上面配置的模型接口（第三方服务）用于分析与改写。请只填写你信任的接口地址与 Key。
+          </p>
+        </div>
 
         <div class="mt-8 flex flex-wrap items-center gap-x-6 gap-y-3 border-t border-rule pt-6">
           <button type="submit" class="btn-primary" :disabled="saving">

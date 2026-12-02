@@ -1,11 +1,11 @@
 <script setup lang="ts">
 import { computed } from "vue";
 
-import type { Lens } from "../api/types";
+import type { Blocker, Lens } from "../api/types";
 
 const props = defineProps<{
   title: string;
-  lens: Lens;
+  lens: Lens & { blockers?: Blocker[] };
   tone: "screen" | "compete";
 }>();
 
@@ -39,6 +39,8 @@ const toneLabel = computed(() =>
   props.tone === "screen" ? "招聘官 / ATS 视角" : "用人经理视角",
 );
 
+const blockers = computed(() => props.lens.blockers ?? []);
+
 const subscoreLabel = (id: string): string => SUBSCORE_LABELS[id] ?? id;
 </script>
 
@@ -69,6 +71,22 @@ const subscoreLabel = (id: string): string => SUBSCORE_LABELS[id] ?? id;
       >
         判断：{{ verdictLabel }}
       </span>
+    </div>
+
+    <div
+      v-if="blockers.length"
+      class="mt-5 border-l-2 border-danger bg-danger-soft px-4 py-3"
+    >
+      <p class="text-[11.5px] tracking-[0.18em] text-danger">阻断项</p>
+      <ul class="mt-2 space-y-1.5">
+        <li
+          v-for="(blocker, index) in blockers"
+          :key="blocker.requirement_id || index"
+          class="text-pretty text-[12.5px] leading-6 text-ink-soft"
+        >
+          {{ blocker.text }}
+        </li>
+      </ul>
     </div>
 
     <details v-if="lens.subscores.length" class="mt-6 border-t border-rule pt-4">

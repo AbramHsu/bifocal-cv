@@ -8,12 +8,18 @@ import type {
   MatchReport,
   SessionDetail,
   SupplementIn,
-  SupplementTarget,
 } from "../api/types";
-import GapCard, { emptyDraft, type GapDraft } from "../components/GapCard.vue";
+import GapCard from "../components/GapCard.vue";
 import MatchList from "../components/MatchList.vue";
 import ScoreCard from "../components/ScoreCard.vue";
 import StepNav from "../components/StepNav.vue";
+import {
+  buildRefOptions,
+  buildSupplementItems,
+  draftValid,
+  emptyDraft,
+  type GapDraft,
+} from "../lib/supplements";
 import { useSessionStore } from "../stores/session";
 
 interface UiError {
@@ -64,6 +70,10 @@ const sortedGaps = computed<Gap[]>(() =>
   ),
 );
 
+const refOptions = computed(() =>
+  buildRefOptions(current.value?.resume?.json ?? null),
+);
+
 const existingByRequirement = computed(() => {
   const map = new Map<string, { quote: string; section: string }>();
   for (const match of report.value?.matches ?? []) {
@@ -104,19 +114,6 @@ function toUiError(error: unknown): UiError {
   return { code: "", text: messageOf(error) };
 }
 
-function draftValid(draft: GapDraft): boolean {
-  if (!draft.answer.trim()) return true;
-  if (draft.targetType !== "new_experience") return true;
-  const item = draft.newExperience;
-  return Boolean(
-    item.company.trim() &&
-      item.title.trim() &&
-      item.start.trim() &&
-      item.end.trim() &&
-      draft.confirmedTrue,
-  );
-}
-
 function existingFor(gap: Gap): { quote: string; section: string } | null {
   return existingByRequirement.value.get(gap.requirement.trim()) ?? null;
 }
@@ -141,8 +138,14 @@ function initDrafts(detail: SessionDetail): void {
             bullets: [...previous.target.new_experience.bullets],
           };
         }
+      } else if (previous.target?.type === "project") {
+        draft.targetType = "project";
+        draft.ref = previous.target.ref ?? null;
       } else if (previous.target?.type === "skill") {
         draft.targetType = "skill";
+      } else if (previous.target?.type === "existing") {
+        draft.targetType = "existing";
+        draft.ref = previous.target.ref ?? null;
       }
     }
     next[gap.id] = draft;
@@ -153,52 +156,7 @@ function initDrafts(detail: SessionDetail): void {
 }
 
 function buildItems(): SupplementIn[] {
-  const items: SupplementIn[] = [];
-  for (const gap of sortedGaps.value) {
-    const draft = drafts.value[gap.id];
-    const answer = draft?.answer.trim() ?? "";
-    if (!draft || !answer) continue;
-
-    let target: SupplementTarget;
-    if (draft.targetType === "new_experience") {
-      const item = draft.newExperience;
-      target = {
-        type: "new_experience",
-        ref: null,
-        new_experience: {
-          company: item.company.trim(),
-          title: item.title.trim(),
-          start: item.start.trim(),
-          end: item.end.trim(),
-          bullets: item.bullets.map((line) => line.trim()).filter(Boolean),
-        },
-      };
-    } else {
-      target = { type: draft.targetType, ref: null, new_experience: null };
-    }
-
-    items.push({
-      gap_id: gap.id,
-      answer,
-      source: "user",
-      target,
-      // Only confirmed supplements enter the rewrite evidence; answers on this
-      // page are the user's own statements, so they are confirmed by submitting.
-      confirmed_true: true,
-    });
-  }
-
-  const global = globalAnswer.value.trim();
-  if (global) {
-    items.push({
-      gap_id: "global",
-      answer: global,
-      source: "user",
-      target: { type: "existing", ref: null, new_experience: null },
-      confirmed_true: true,
-    });
-  }
-  return items;
+  return buildSupplementItems(sortedGaps.value, drafts.value, globalAnswer.value);
 }
 
 async function load(): Promise<void> {
@@ -336,6 +294,7 @@ onMounted(load);
             :gap="gap"
             :model-value="drafts[gap.id] ?? emptyDraft()"
             :existing="existingFor(gap)"
+            :ref-options="refOptions"
             :disabled="submitting"
             @update:model-value="drafts[gap.id] = $event"
           />

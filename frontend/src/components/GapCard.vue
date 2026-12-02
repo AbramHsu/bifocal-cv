@@ -1,36 +1,22 @@
-<script lang="ts">
-import type { NewExperience } from "../api/types";
-
-export interface GapDraft {
-  answer: string;
-  targetType: "existing" | "skill" | "new_experience";
-  newExperience: NewExperience;
-  confirmedTrue: boolean;
-}
-
-export function emptyDraft(): GapDraft {
-  return {
-    answer: "",
-    targetType: "existing",
-    newExperience: { company: "", title: "", start: "", end: "", bullets: [] },
-    confirmedTrue: false,
-  };
-}
-</script>
-
 <script setup lang="ts">
 import { computed } from "vue";
 
-import type { Gap } from "../api/types";
+import type { Gap, NewExperience } from "../api/types";
+import {
+  isPendingTarget,
+  type GapDraft,
+  type SupplementRefOption,
+} from "../lib/supplements";
 
 const props = withDefaults(
   defineProps<{
     gap: Gap;
     modelValue: GapDraft;
     existing?: { quote: string; section: string } | null;
+    refOptions?: SupplementRefOption[];
     disabled?: boolean;
   }>(),
-  { existing: null, disabled: false },
+  { existing: null, refOptions: () => [], disabled: false },
 );
 
 const emit = defineEmits<{ "update:modelValue": [value: GapDraft] }>();
@@ -52,13 +38,30 @@ const answer = computed({
 
 const targetType = computed({
   get: () => props.modelValue.targetType,
-  set: (value: GapDraft["targetType"]) => patch({ targetType: value }),
+  // A ref is only meaningful inside one placement type; reset it so a stale
+  // experience ref can never be submitted with a project target.
+  set: (value: GapDraft["targetType"]) => patch({ targetType: value, ref: null }),
 });
 
 const confirmedTrue = computed({
   get: () => props.modelValue.confirmedTrue,
   set: (value: boolean) => patch({ confirmedTrue: value }),
 });
+
+const refValue = computed({
+  get: () => props.modelValue.ref ?? "",
+  set: (value: string) => patch({ ref: value || null }),
+});
+
+const filteredRefOptions = computed(() =>
+  props.refOptions.filter((option) =>
+    props.modelValue.targetType === "project"
+      ? option.kind === "project"
+      : option.kind === "experience",
+  ),
+);
+
+const pending = computed(() => isPendingTarget(props.modelValue));
 
 function experienceField(field: "company" | "title" | "start" | "end") {
   return computed({
@@ -168,10 +171,40 @@ function patchExperience(partial: Partial<NewExperience>): void {
         class="border border-rule bg-paper px-2.5 py-1.5 text-[12.5px] text-ink focus:border-accent focus:outline-none disabled:cursor-not-allowed disabled:opacity-60"
         :disabled="disabled"
       >
-        <option value="existing">现有经历 / 项目</option>
+        <option value="existing">现有经历</option>
+        <option value="project">项目</option>
         <option value="skill">技能</option>
         <option value="new_experience">一段漏掉的经历</option>
       </select>
+    </div>
+
+    <div
+      v-if="modelValue.targetType === 'existing' || modelValue.targetType === 'project'"
+      class="mt-3"
+    >
+      <label :for="`gap-ref-${gap.id}`" class="text-[12.5px] text-ink-soft">
+        指向哪一条{{ modelValue.targetType === "project" ? "项目" : "经历" }}
+      </label>
+      <select
+        :id="`gap-ref-${gap.id}`"
+        v-model="refValue"
+        class="mt-1 block w-full border border-rule bg-paper px-2.5 py-1.5 text-[13px] text-ink focus:border-accent focus:outline-none disabled:cursor-not-allowed disabled:opacity-60"
+        :disabled="disabled"
+      >
+        <option value="">不指定（待确认，不进入改写）</option>
+        <option v-for="option in filteredRefOptions" :key="option.value" :value="option.value">
+          {{ option.label }}
+        </option>
+      </select>
+      <p v-if="!filteredRefOptions.length" class="hint">
+        简历里没有可定位的{{ modelValue.targetType === "project" ? "项目" : "经历" }}，这条补充会先标为待确认。
+      </p>
+      <p
+        v-if="pending"
+        class="mt-2 border-l-2 border-danger bg-danger-soft px-3 py-2 text-[12px] leading-5 text-danger"
+      >
+        待确认（未定位，不进入改写）：请选择具体{{ modelValue.targetType === "project" ? "项目" : "经历" }}，或留空后仍可提交，由你之后补充定位。
+      </p>
     </div>
 
     <div

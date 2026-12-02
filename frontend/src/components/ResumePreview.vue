@@ -2,17 +2,15 @@
 import { computed, nextTick, ref, watch } from "vue";
 
 import type { FactCheckClaim, ResumeJSON } from "../api/types";
+import {
+  claimTextMatches,
+  locateClaimInResume,
+  type ClaimTarget,
+} from "../lib/claimLocation";
 
 interface ClaimRequest {
   claim: FactCheckClaim;
   action: "modify" | "delete";
-}
-
-interface ClaimTarget {
-  path: (string | number)[];
-  text: string;
-  kind: "bullet" | "summary" | "field";
-  label: string;
 }
 
 const props = withDefaults(
@@ -33,14 +31,6 @@ const emit = defineEmits<{
   patch: [payload: { path: (string | number)[]; value: string | null }];
 }>();
 
-const FIELD_LABELS: Record<string, string> = {
-  name: "姓名",
-  headline: "一句话介绍",
-  email: "邮箱",
-  phone: "电话",
-  city: "城市",
-};
-
 const root = ref<HTMLElement | null>(null);
 const editing = ref<ClaimTarget | null>(null);
 const draft = ref("");
@@ -50,189 +40,12 @@ const unsupportedClaims = computed(() =>
   props.claims.filter((claim) => claim.status === "unsupported"),
 );
 
-function normalize(value: string): string {
-  return value.replace(/\s+/g, "").toLowerCase();
-}
-
-// A fact-check claim can be the whole bullet or a fragment of it, so accept
-// either direction of containment. Short fragments ("负责") are too ambiguous
-// to locate safely and are left unmatched rather than editing the wrong line.
-function matches(text: string, claim: string): boolean {
-  const left = normalize(text);
-  const right = normalize(claim);
-  if (!left || !right) return false;
-  if (left === right) return true;
-  const shorter = left.length <= right.length ? left : right;
-  return shorter.length >= 4 && (left.includes(right) || right.includes(left));
-}
-
-function findInArray(
-  values: string[],
-  wanted: string,
-  basePath: (string | number)[],
-  label: string,
-  kind: ClaimTarget["kind"] = "field",
-): ClaimTarget | null {
-  for (let index = 0; index < values.length; index += 1) {
-    if (matches(values[index], wanted)) {
-      return { path: [...basePath, index], text: values[index], kind, label };
-    }
-  }
-  return null;
-}
-
-function locateClaim(claim: FactCheckClaim): ClaimTarget | null {
-  const resume = props.resume;
-  const wanted = claim.claim;
-
-  // Bullets first: that is where most factual claims live and where the inline
-  // editor is rendered.
-  for (let index = 0; index < resume.experience.length; index += 1) {
-    const item = resume.experience[index];
-    for (let bullet = 0; bullet < item.bullets.length; bullet += 1) {
-      const text = item.bullets[bullet];
-      if (matches(text, wanted)) {
-        return {
-          path: ["resume", "experience", index, "bullets", bullet],
-          text,
-          kind: "bullet",
-          label: item.company || item.title || "工作经历",
-        };
-      }
-    }
-  }
-  for (let index = 0; index < resume.projects.length; index += 1) {
-    const item = resume.projects[index];
-    for (let bullet = 0; bullet < item.bullets.length; bullet += 1) {
-      const text = item.bullets[bullet];
-      if (matches(text, wanted)) {
-        return {
-          path: ["resume", "projects", index, "bullets", bullet],
-          text,
-          kind: "bullet",
-          label: item.name || "项目",
-        };
-      }
-    }
-  }
-
-  // Summary and the remaining single-value fields.
-  if (matches(resume.summary, wanted)) {
-    return {
-      path: ["resume", "summary"],
-      text: resume.summary,
-      kind: "summary",
-      label: "概要",
-    };
-  }
-
-  for (const key of ["name", "headline", "email", "phone", "city"] as const) {
-    const text = resume.basics[key];
-    if (matches(text, wanted)) {
-      return {
-        path: ["resume", "basics", key],
-        text,
-        kind: "field",
-        label: `基本信息 · ${FIELD_LABELS[key]}`,
-      };
-    }
-  }
-
-  const link = findInArray(
-    resume.basics.links,
-    wanted,
-    ["resume", "basics", "links"],
-    "基本信息 · 链接",
-  );
-  if (link) return link;
-
-  for (let index = 0; index < resume.skills.length; index += 1) {
-    const group = resume.skills[index];
-    const skill = findInArray(
-      group.items,
-      wanted,
-      ["resume", "skills", index, "items"],
-      `技能 · ${group.category || "未分类"}`,
-    );
-    if (skill) return skill;
-  }
-
-  for (let index = 0; index < resume.experience.length; index += 1) {
-    const item = resume.experience[index];
-    for (const key of ["company", "title", "location", "start", "end"] as const) {
-      if (matches(item[key], wanted)) {
-        return {
-          path: ["resume", "experience", index, key],
-          text: item[key],
-          kind: "field",
-          label: `工作经历 · ${item.company || item.title || "未命名"}`,
-        };
-      }
-    }
-  }
-
-  for (let index = 0; index < resume.projects.length; index += 1) {
-    const item = resume.projects[index];
-    for (const key of ["name", "role", "start", "end"] as const) {
-      if (matches(item[key], wanted)) {
-        return {
-          path: ["resume", "projects", index, key],
-          text: item[key],
-          kind: "field",
-          label: `项目 · ${item.name || "未命名"}`,
-        };
-      }
-    }
-    const tech = findInArray(
-      item.tech,
-      wanted,
-      ["resume", "projects", index, "tech"],
-      `项目 · ${item.name || "未命名"} · 技术栈`,
-    );
-    if (tech) return tech;
-  }
-
-  for (let index = 0; index < resume.education.length; index += 1) {
-    const item = resume.education[index];
-    for (const key of ["school", "degree", "major", "start", "end"] as const) {
-      if (matches(item[key], wanted)) {
-        return {
-          path: ["resume", "education", index, key],
-          text: item[key],
-          kind: "field",
-          label: `教育经历 · ${item.school || "未命名"}`,
-        };
-      }
-    }
-    if (item.gpa !== null && matches(String(item.gpa), wanted)) {
-      return {
-        path: ["resume", "education", index, "gpa"],
-        text: String(item.gpa),
-        kind: "field",
-        label: `教育经历 · ${item.school || "未命名"} · GPA`,
-      };
-    }
-  }
-
-  const collections: [
-    string[],
-    string,
-    string,
-  ][] = [
-    [resume.certifications, "certifications", "证书"],
-    [resume.languages, "languages", "语言"],
-    [resume.other, "other", "其他"],
-  ];
-  for (const [values, key, label] of collections) {
-    const target = findInArray(values, wanted, ["resume", key], label);
-    if (target) return target;
-  }
-
-  return null;
-}
-
 function unsupportedClaimFor(text: string): FactCheckClaim | null {
-  return unsupportedClaims.value.find((claim) => matches(text, claim.claim)) ?? null;
+  return (
+    unsupportedClaims.value.find((claim) =>
+      claimTextMatches(text, claim.claim),
+    ) ?? null
+  );
 }
 
 function scrollToEditor(): void {
@@ -301,7 +114,7 @@ watch(
   () => props.activeClaim,
   (request) => {
     if (!request || props.disabled) return;
-    const target = locateClaim(request.claim);
+    const target = locateClaimInResume(props.resume, request.claim);
     if (!target) {
       // Never silently drop a claim: tell the user it could not be found.
       missing.value = request.claim;

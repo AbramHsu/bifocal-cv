@@ -6,6 +6,7 @@ import { ApiError, messageOf } from "../api/client";
 import type { JdAnalysis, SessionDetail, SessionStatus } from "../api/types";
 import ContextForm from "../components/ContextForm.vue";
 import JdEditor from "../components/JdEditor.vue";
+import ResumePreview from "../components/ResumePreview.vue";
 import StepNav from "../components/StepNav.vue";
 import UploadDropzone from "../components/UploadDropzone.vue";
 import { useSessionStore } from "../stores/session";
@@ -20,13 +21,19 @@ const store = useSessionStore();
 const router = useRouter();
 
 // Errors that mean "this file could not be turned into text"; the paste tab is
-// the documented fallback for them.
+// the documented fallback for them. Keep these aligned with the backend:
+// unsupported_type / no_text_layer / unreadable come from text extraction and
+// invalid_upload from upload validation (size or file name).
 const PASTE_FALLBACK_CODES = new Set([
   "no_text_layer",
   "unsupported_type",
-  "unsupported_file",
+  "invalid_upload",
   "unreadable",
 ]);
+
+const PARSE_STATUS_LABELS: Record<string, string> = {
+  ok: "已解析",
+};
 
 const LATER_TITLES: Record<string, string> = {
   analyzed: "分析已完成",
@@ -90,6 +97,10 @@ function toUiError(error: unknown): UiError {
     return { code: error.code, text: error.message };
   }
   return { code: "", text: messageOf(error) };
+}
+
+function parseStatusLabel(status: string): string {
+  return PARSE_STATUS_LABELS[status] ?? status;
 }
 
 onMounted(load);
@@ -340,6 +351,23 @@ function usePasteTab(): void {
         <p v-if="uploading || pasting" class="notice mt-6" role="status">
           正在解析简历，模型调用可能需要十几秒，请不要关闭页面。
         </p>
+
+        <section
+          v-if="current?.resume?.json"
+          class="mt-10 border-t border-rule pt-8"
+        >
+          <div class="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
+            <h2 class="font-display text-xl leading-snug text-ink">简历结构预览</h2>
+            <span class="text-[12.5px] text-ink-faint">
+              只读 · 基本信息 / 经历 / 项目 / 教育 / 技能
+            </span>
+          </div>
+          <p class="mt-2 text-[12.5px] leading-5 text-ink-faint">
+            原始文件：{{ current.resume.original_filename || "粘贴文本" }}
+            · 解析状态：{{ parseStatusLabel(current.resume.parse_status) }}
+          </p>
+          <ResumePreview class="mt-4" :resume="current.resume.json" />
+        </section>
 
         <div
           v-if="status === 'resume_ready' && current?.resume"

@@ -7,6 +7,7 @@ import type { FactCheckClaim, SessionDetail } from "../api/types";
 import ClaimList from "../components/ClaimList.vue";
 import ResumePreview from "../components/ResumePreview.vue";
 import StepNav from "../components/StepNav.vue";
+import { exportEnabled, unsupportedClaimCount } from "../lib/exportGate";
 import { useSessionStore } from "../stores/session";
 
 interface UiError {
@@ -80,8 +81,7 @@ const counts = computed(() => {
       summary.supported ?? list.filter((claim) => claim.status === "supported").length,
     derived:
       summary.derived ?? list.filter((claim) => claim.status === "derived").length,
-    unsupported:
-      summary.unsupported ?? list.filter((claim) => claim.status === "unsupported").length,
+    unsupported: unsupportedClaimCount(factCheck.value),
   };
 });
 
@@ -102,13 +102,13 @@ const printPath = computed(
   () => `/api/sessions/${encodeURIComponent(props.id)}/resume/print`,
 );
 
-const canExport = computed(
-  () =>
-    Boolean(optimized.value) &&
-    Boolean(factCheck.value) &&
-    !running.value &&
-    exporting.value === null &&
-    (Boolean(factCheck.value?.acknowledged_at) || counts.value.unsupported === 0),
+const canExport = computed(() =>
+  exportEnabled({
+    hasOptimized: Boolean(optimized.value),
+    factCheck: factCheck.value,
+    running: running.value,
+    exporting: exporting.value !== null,
+  }),
 );
 
 const exportHint = computed(() => {
