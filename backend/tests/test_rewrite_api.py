@@ -27,6 +27,14 @@ def test_rewrite_increments_version(client, app):
     assert (first, second) == (1, 2)
 
 
+def test_rewrite_clears_stale_fact_check(client, app):
+    sid = _checked_session(client, app)
+    app.dependency_overrides[get_llm] = lambda: FakeLLM({"rewrite": {"resume": {}, "change_log": [], "notes": []}})
+    body = client.post(f"/api/sessions/{sid}/rewrite").json()
+    assert body["optimized"]["version"] == 2
+    assert body["fact_check"] is None
+
+
 def test_patch_edits_and_invalidates_fact_check(client, app, db_session):
     sid = _checked_session(client, app)
     response = client.patch(f"/api/sessions/{sid}/optimized", json={"path": ["resume", "summary"], "value": "新摘要"})

@@ -198,6 +198,12 @@ def run_rewrite(
         change_log=payload["change_log"],
     )
     db.add(record)
+    # A fact check belongs to one optimized version; the new version has not
+    # been checked, so an older result must not be shown as current.
+    db.query(FactCheckRecord).filter(
+        FactCheckRecord.session_id == session.id,
+        FactCheckRecord.input_revision == session.input_revision,
+    ).delete(synchronize_session=False)
     set_status(db, session, SessionStatus.rewritten)
     db.commit()
     db.refresh(record)
