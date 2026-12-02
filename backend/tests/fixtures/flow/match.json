@@ -1,0 +1,22 @@
+{
+  "screening": {
+    "subscores": [{"id": "hard_constraints", "score": 90}],
+    "blockers": []
+  },
+  "competitiveness": {
+    "subscores": [{"id": "impact_metrics", "score": 70}]
+  },
+  "matches": [],
+  "gaps": [
+    {
+      "id": "g1",
+      "requirement": "Kubernetes",
+      "severity": "important",
+      "why_it_matters": "",
+      "interview_risk": "",
+      "ask_user": "",
+      "suggested_supplement_hint": ""
+    }
+  ],
+  "summary": ""
+}

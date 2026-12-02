@@ -1,0 +1,11 @@
+{
+  "title": "后端工程师",
+  "must_have": [
+    {"id": "m1", "text": "Python", "category": "skill", "basis": "explicit"}
+  ],
+  "nice_to_have": [],
+  "hard_constraints": [],
+  "responsibilities": [],
+  "keywords": [],
+  "signals": []
+}

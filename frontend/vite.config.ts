@@ -1,4 +1,4 @@
-import { defineConfig } from "vitest/config";
+import { configDefaults, defineConfig } from "vitest/config";
 import vue from "@vitejs/plugin-vue";
 
 export default defineConfig({
@@ -16,5 +16,8 @@ export default defineConfig({
   },
   test: {
     environment: "jsdom",
+    // Playwright specs in e2e/ are not Vitest tests; keep `npm run test` to the
+    // unit/component suite under src/.
+    exclude: [...configDefaults.exclude, "e2e/**"],
   },
 });

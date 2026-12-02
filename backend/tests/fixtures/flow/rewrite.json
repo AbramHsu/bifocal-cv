@@ -1,0 +1,23 @@
+{
+  "resume": {
+    "basics": {"name": "张三"},
+    "experience": [
+      {
+        "company": "A 公司",
+        "title": "工程师",
+        "start": "2020-01",
+        "end": "2023-01",
+        "bullets": ["QPS 提升 20%"]
+      }
+    ],
+    "skills": [],
+    "projects": [],
+    "education": [],
+    "certifications": [],
+    "languages": [],
+    "other": [],
+    "summary": ""
+  },
+  "change_log": [],
+  "notes": []
+}
