@@ -1,0 +1,156 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{{ header.name or "简历" }}</title>
+  <style>
+    /* A4 with 18mm margins, matching the DOCX page setup. */
+    @page {
+      size: A4;
+      margin: 18mm;
+    }
+
+    html,
+    body {
+      margin: 0;
+      padding: 0;
+      background: #fff;
+      color: #111;
+    }
+
+    body {
+      font-family: "Noto Sans SC", "Microsoft YaHei", sans-serif;
+      font-size: 10.5pt;
+      line-height: 1.55;
+    }
+
+    header {
+      margin: 0 0 5mm;
+      text-align: center;
+    }
+
+    h1 {
+      margin: 0 0 1.5mm;
+      font-size: 21pt;
+      font-weight: 700;
+      letter-spacing: 0.02em;
+    }
+
+    .headline {
+      margin: 0 0 1.5mm;
+      font-size: 12pt;
+    }
+
+    .contact {
+      margin: 0;
+      color: #333;
+      font-size: 9.5pt;
+    }
+
+    section {
+      margin: 0 0 3.5mm;
+    }
+
+    h2 {
+      margin: 0 0 2mm;
+      padding-bottom: 1mm;
+      border-bottom: 1px solid #bbb;
+      font-size: 12pt;
+      font-weight: 700;
+    }
+
+    p {
+      margin: 0 0 1.5mm;
+    }
+
+    .entry-heading {
+      margin: 2.5mm 0 0.5mm;
+      font-weight: 700;
+    }
+
+    .meta {
+      margin: 0 0 1mm;
+      color: #444;
+      font-size: 9.5pt;
+    }
+
+    ul {
+      margin: 0 0 1.5mm;
+      padding-left: 5.5mm;
+    }
+
+    li {
+      margin: 0 0 0.8mm;
+    }
+
+    ul.plain {
+      padding-left: 0;
+      list-style: none;
+    }
+
+    /* Screen preview keeps the paper feel without affecting the printed page. */
+    @media screen {
+      body {
+        max-width: 21cm;
+        margin: 0 auto;
+        padding: 18mm;
+      }
+    }
+
+    @media print {
+      body {
+        padding: 0;
+      }
+
+      h2,
+      .entry-heading {
+        break-after: avoid;
+      }
+
+      li {
+        break-inside: avoid;
+      }
+    }
+  </style>
+</head>
+<body>
+  {% if header.name or header.headline or header.contact %}
+  <header>
+    {% if header.name %}<h1>{{ header.name }}</h1>{% endif %}
+    {% if header.headline %}<p class="headline">{{ header.headline }}</p>{% endif %}
+    {% if header.contact %}<p class="contact">{{ header.contact }}</p>{% endif %}
+  </header>
+  {% endif %}
+  {% for section in sections %}
+  <section>
+    <h2>{{ section.heading }}</h2>
+    {% if section.kind == "paragraph" %}
+    <p>{{ section.text }}</p>
+    {% elif section.kind == "groups" %}
+    {% for group in section.groups %}
+    <p>{% if group.category %}<strong>{{ group.category }}：</strong>{% endif %}{{ group["items"] | join("、") }}</p>
+    {% endfor %}
+    {% elif section.kind == "entries" %}
+    {% for entry in section.entries %}
+    {% if entry.heading %}<p class="entry-heading">{{ entry.heading }}</p>{% endif %}
+    {% if entry.meta %}<p class="meta">{{ entry.meta }}</p>{% endif %}
+    {% if entry.bullets %}
+    <ul>
+      {% for bullet in entry.bullets %}
+      <li>{{ bullet }}</li>
+      {% endfor %}
+    </ul>
+    {% endif %}
+    {% endfor %}
+    {% elif section.kind == "list" %}
+    <ul class="plain">
+      {% for item in section["items"] %}
+      <li>{{ item }}</li>
+      {% endfor %}
+    </ul>
+    {% endif %}
+  </section>
+  {% endfor %}
+</body>
+</html>
