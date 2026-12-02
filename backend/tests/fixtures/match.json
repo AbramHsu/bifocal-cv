@@ -1,0 +1,188 @@
+{
+  "screening": {
+    "score": 82,
+    "verdict": "high",
+    "subscores": [
+      {
+        "id": "hard_constraints",
+        "score": 85,
+        "rationale": "地点在上海、五年以上后端经验、英文可作工作语言，主要硬条件均满足；工作授权状态简历未说明。",
+        "evidence": [
+          "上海（基本信息）",
+          "五年的后端开发经验（个人简介）",
+          "英语（CET-6，可作为工作语言）（语言）"
+        ]
+      },
+      {
+        "id": "must_have_coverage",
+        "score": 80,
+        "rationale": "Python / Go、MySQL、Redis、Kafka 与高并发分布式经验均有对应经历，仅消息中间件的深度缺少直接描述。",
+        "evidence": [
+          "Python、Go（技能）",
+          "Kafka、Redis、MySQL（技能/项目技术栈）",
+          "设计并落地分库分表方案，支撑日均十亿级订单写入。（工作经历）"
+        ]
+      },
+      {
+        "id": "seniority_fit",
+        "score": 85,
+        "rationale": "现任高级后端工程师，带领 4 人小组并担任订单中台技术负责人，职级与 JD 的高级岗位匹配。",
+        "evidence": [
+          "高级后端工程师（工作经历）",
+          "带领 4 人小组建设统一可观测性平台（工作经历）",
+          "技术负责人（统一订单中台）"
+        ]
+      },
+      {
+        "id": "domain_fit",
+        "score": 70,
+        "rationale": "有交易与订单系统经验，但行业背景是通用科技与支付对账，缺少跨境电商业务场景。",
+        "evidence": [
+          "主导订单服务重构（工作经历）",
+          "开发支付对账系统（工作经历）"
+        ]
+      },
+      {
+        "id": "education_cert",
+        "score": 90,
+        "rationale": "计算机相关硕士学历，超过本科要求，并持有 CKA 与 AWS 认证。",
+        "evidence": [
+          "某某大学 硕士 计算机科学与技术（教育经历）",
+          "CKA：Certified Kubernetes Administrator（证书）"
+        ]
+      },
+      {
+        "id": "ats_readability",
+        "score": 75,
+        "rationale": "结构清晰、标题规范；个人简介与技能分组完整，但部分项目缺少量化结果。",
+        "evidence": [
+          "技能按「编程语言 / 框架与中间件 / 基础设施」分组（技能）"
+        ]
+      }
+    ],
+    "blockers": []
+  },
+  "competitiveness": {
+    "score": 80,
+    "verdict": "high",
+    "subscores": [
+      {
+        "id": "depth_of_evidence",
+        "score": 80,
+        "rationale": "关键经历写到场景、动作与结果，例如订单服务重构给出延迟前后对比；部分项目仅描述职责。",
+        "evidence": [
+          "主导订单服务重构，将 P99 延迟从 800ms 降到 120ms。（工作经历）"
+        ]
+      },
+      {
+        "id": "impact_metrics",
+        "score": 90,
+        "rationale": "多条经历带可验证数字：延迟、QPS、故障定位时间、对账文件量。",
+        "evidence": [
+          "将大促峰值 QPS 提升至 12 万（统一订单中台）",
+          "线上故障平均定位时间缩短 60%（工作经历）",
+          "日处理对账文件 200 万条（工作经历）"
+        ]
+      },
+      {
+        "id": "scope_ownership",
+        "score": 75,
+        "rationale": "有跨团队平台建设与技术负责人经历，但带人规模仅 4 人，跨部门决策范围未充分展开。",
+        "evidence": [
+          "接入 200+ 服务的指标、日志与链路追踪（可观测性平台）",
+          "技术负责人（统一订单中台）"
+        ]
+      },
+      {
+        "id": "relevance_recency",
+        "score": 85,
+        "rationale": "最近一段经历就是订单核心链路与稳定性建设，与目标岗位高度贴近。",
+        "evidence": [
+          "2021-03 至今 高级后端工程师（工作经历）"
+        ]
+      },
+      {
+        "id": "differentiation",
+        "score": 65,
+        "rationale": "有开源贡献与内部分享，但缺少行业内可识别的差异化成果（如大促保障主导案例的完整复盘）。",
+        "evidence": [
+          "开源项目 fastapi-utils 贡献者（其他）",
+          "公司内部技术分享《高并发订单系统设计》主讲人（其他）"
+        ]
+      }
+    ]
+  },
+  "summary": "从招聘官视角，候选人的硬条件、技能覆盖与职级都与岗位吻合，过筛概率高；从用人经理视角，订单链路的量化成果与平台建设经历具备竞争力，短板集中在跨境电商业务理解、工作授权确认与大促值守意愿。建议进入面试，并在初筛阶段补问授权与值守安排。",
+  "matches": [
+    {
+      "requirement_id": "m1",
+      "requirement": "5 年以上后端开发经验，熟悉 Python 或 Go。",
+      "resume_quote": "五年的后端开发经验，专注于高并发交易系统与云原生架构；主导过日均十亿级请求的订单服务重构。",
+      "resume_section": "个人简介",
+      "strength": "strong",
+      "why": "年限正好覆盖要求，且 Python 与 Go 同时出现在技能与项目技术栈中。"
+    },
+    {
+      "requirement_id": "m3",
+      "requirement": "具备高并发、分布式系统的设计与排障能力。",
+      "resume_quote": "设计并落地分库分表方案，支撑日均十亿级订单写入。",
+      "resume_section": "工作经历 / A 科技有限公司",
+      "strength": "strong",
+      "why": "分库分表与十亿级写入直接证明分布式设计与容量治理能力。"
+    },
+    {
+      "requirement_id": "n1",
+      "requirement": "有 Kubernetes 与云原生落地经验。",
+      "resume_quote": "CKA：Certified Kubernetes Administrator",
+      "resume_section": "证书",
+      "strength": "partial",
+      "why": "认证证明 Kubernetes 基础，但简历没有描述具体的云原生落地项目。"
+    },
+    {
+      "requirement_id": "n2",
+      "requirement": "有跨境电商或支付业务背景。",
+      "resume_quote": "使用 Python 与 Django 开发支付对账系统，日处理对账文件 200 万条。",
+      "resume_section": "工作经历 / B 网络科技",
+      "strength": "partial",
+      "why": "有支付与对账经验，但缺少跨境电商交易场景。"
+    }
+  ],
+  "gaps": [
+    {
+      "id": "g1",
+      "requirement": "具备合法的工作授权，可全职到岗。",
+      "severity": "important",
+      "why_it_matters": "这是初筛硬条件，简历未说明会迫使招聘官额外确认，可能延后流程。",
+      "interview_risk": "若面试中才发现授权有问题，流程会直接中断。",
+      "ask_user": "你目前是否具备目标城市合法的工作授权，可以全职到岗？",
+      "suggested_supplement_hint": "可在简历基本信息或求职意向中补充工作授权与到岗时间。"
+    },
+    {
+      "id": "g2",
+      "requirement": "有跨境电商或支付业务背景。",
+      "severity": "important",
+      "why_it_matters": "岗位属于跨境电商交易场景，缺少行业经验会降低用人经理对上手速度的信心。",
+      "interview_risk": "面试官可能追问跨境交易的清关、多币种与合规细节。",
+      "ask_user": "你是否接触过跨境电商或跨境支付相关的业务场景？",
+      "suggested_supplement_hint": "若有相关项目，可在工作经历中补充业务规模与交易链路职责。"
+    },
+    {
+      "id": "g3",
+      "requirement": "需接受大促期间的短期值守。",
+      "severity": "nice",
+      "why_it_matters": "JD 明确大促节奏紧张，主动说明值守意愿能降低团队顾虑。",
+      "interview_risk": "若回避值守问题，可能被判断为对工作强度预期不足。",
+      "ask_user": "你能接受大促期间的短期值守与应急排班吗？",
+      "suggested_supplement_hint": "可在求职意向或自我评价中说明可配合大促值守。"
+    },
+    {
+      "id": "g4",
+      "requirement": "英文可作为工作语言，能阅读英文技术文档。",
+      "severity": "nice",
+      "why_it_matters": "简历只写了 CET-6 与阅读能力，口语沟通未被证明。",
+      "interview_risk": "若岗位需要英文会议，面试官可能现场验证口语。",
+      "ask_user": "你是否能用英文参与技术会议或与海外团队沟通？",
+      "suggested_supplement_hint": "可补充英文会议、海外协作或英文文档产出的具体经历。"
+    }
+  ]
+}
