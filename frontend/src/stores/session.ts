@@ -137,6 +137,41 @@ export const useSessionStore = defineStore("session", () => {
     return sessionAction(id, "/rewrite", { method: "POST" });
   }
 
+  async function patchOptimized(
+    id: string,
+    path: (string | number)[],
+    value: string | null,
+  ): Promise<SessionDetail> {
+    return sessionAction(id, "/optimized", {
+      method: "PATCH",
+      body: JSON.stringify({ path, value }),
+    });
+  }
+
+  async function factCheck(id: string): Promise<SessionDetail> {
+    return sessionAction(id, "/fact-check", { method: "POST" });
+  }
+
+  async function acknowledgeFactCheck(id: string): Promise<SessionDetail> {
+    return withLoading(async () => {
+      // Acknowledgment is a 204 with no body; refetch so every derived field
+      // (acknowledged_at included) comes from the server, not a local guess.
+      await request<void>(
+        `/api/sessions/${encodeURIComponent(id)}/fact-check/acknowledge`,
+        { method: "POST" },
+      );
+      const detail = await request<SessionDetail>(
+        `/api/sessions/${encodeURIComponent(id)}`,
+      );
+      remember(detail);
+      return detail;
+    });
+  }
+
+  async function interviewPrep(id: string): Promise<SessionDetail> {
+    return sessionAction(id, "/interview-prep", { method: "POST" });
+  }
+
   async function createSession(title = ""): Promise<SessionDetail> {
     return withLoading(async () => {
       const detail = await request<SessionDetail>("/api/sessions", {
@@ -209,6 +244,10 @@ export const useSessionStore = defineStore("session", () => {
     fetchReport,
     saveSupplements,
     rewrite,
+    patchOptimized,
+    factCheck,
+    acknowledgeFactCheck,
+    interviewPrep,
     createSession,
     deleteSession,
     clearAll,

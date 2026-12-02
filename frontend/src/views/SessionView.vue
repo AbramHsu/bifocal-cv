@@ -78,6 +78,12 @@ const canPasteFallback = computed(
 const reportPath = computed(
   () => `/sessions/${encodeURIComponent(props.id)}/report`,
 );
+const finalPath = computed(
+  () => `/sessions/${encodeURIComponent(props.id)}/final`,
+);
+const interviewPath = computed(
+  () => `/sessions/${encodeURIComponent(props.id)}/interview`,
+);
 
 function toUiError(error: unknown): UiError {
   if (error instanceof ApiError) {
@@ -97,6 +103,18 @@ async function load(): Promise<void> {
       // The report is its own page; keep the wizard as the step that takes
       // the user there instead of showing a dead-end placeholder.
       await router.replace(reportPath.value);
+      return;
+    }
+    if (
+      detail.status === "supplemented" ||
+      detail.status === "rewritten" ||
+      detail.status === "checked"
+    ) {
+      await router.replace(finalPath.value);
+      return;
+    }
+    if (detail.status === "prepped") {
+      await router.replace(interviewPath.value);
       return;
     }
     if (detail.status === "jd_ready" && detail.context) {
