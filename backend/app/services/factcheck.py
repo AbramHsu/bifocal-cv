@@ -108,11 +108,19 @@ def _latest_fact_check(
 
 
 def _supplements(db: Session, session: SessionRecord) -> list[SupplementRecord]:
+    """Only user-confirmed supplements may vouch for a fact.
+
+    An unconfirmed answer has not been asserted as true by the user, so it is
+    not evidence: including it would launder a fabricated claim into
+    ``supported``. This mirrors the rewrite stage, which also sends only
+    confirmed supplements to the model.
+    """
     return (
         db.query(SupplementRecord)
         .filter(
             SupplementRecord.session_id == session.id,
             SupplementRecord.input_revision == session.input_revision,
+            SupplementRecord.confirmed_true.is_(True),
         )
         .order_by(SupplementRecord.created_at.asc(), SupplementRecord.id.asc())
         .all()
@@ -137,7 +145,7 @@ def _new_experience_text(target: object) -> list[str]:
 
 
 def _supplements_text(records: list[SupplementRecord]) -> str:
-    """User answers plus every field of a user-confirmed new experience."""
+    """Confirmed answers plus every field of a confirmed new experience."""
     parts: list[str] = []
     for record in records:
         if record.answer:
