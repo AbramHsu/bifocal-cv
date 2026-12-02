@@ -1,7 +1,10 @@
-from fastapi import FastAPI
+from fastapi import FastAPI, Request
+from fastapi.responses import JSONResponse
+
 from app.core.config import Settings, get_settings
 from app.core.db import Database
-from app.api import health, sessions
+from app.core.errors import AppError
+from app.api import health, resume, sessions
 from app.api import settings as settings_api
 
 
@@ -13,8 +16,17 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     db.create_all()
     app.state.settings = settings
     app.state.db = db
+
+    @app.exception_handler(AppError)
+    async def _handle_app_error(request: Request, exc: AppError) -> JSONResponse:
+        error: dict = {"code": exc.code, "message": exc.message}
+        if exc.issues is not None:
+            error["issues"] = exc.issues
+        return JSONResponse(status_code=exc.status, content={"error": error})
+
     app.include_router(health.router)
     app.include_router(sessions.router)
+    app.include_router(resume.router)
     app.include_router(settings_api.router)
     return app
 

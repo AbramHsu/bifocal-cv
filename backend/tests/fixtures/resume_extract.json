@@ -1,0 +1,107 @@
+{
+  "basics": {
+    "name": "张三",
+    "headline": "高级后端工程师",
+    "email": "zhangsan@example.com",
+    "phone": "138-0000-0000",
+    "city": "上海",
+    "links": [
+      "https://github.com/zhangsan",
+      "https://www.linkedin.com/in/zhangsan"
+    ]
+  },
+  "summary": "五年的后端开发经验，专注于高并发交易系统与云原生架构；主导过日均十亿级请求的订单服务重构。",
+  "skills": [
+    {
+      "category": "编程语言",
+      "items": ["Python", "Go", "Java", "SQL"]
+    },
+    {
+      "category": "框架与中间件",
+      "items": ["FastAPI", "Django", "gRPC", "Kafka", "Redis"]
+    },
+    {
+      "category": "基础设施",
+      "items": ["Kubernetes", "Docker", "MySQL", "PostgreSQL", "Prometheus"]
+    }
+  ],
+  "experience": [
+    {
+      "company": "A 科技有限公司",
+      "title": "高级后端工程师",
+      "start": "2021-03",
+      "end": "至今",
+      "location": "上海",
+      "bullets": [
+        "主导订单服务重构，将 P99 延迟从 800ms 降到 120ms。",
+        "设计并落地分库分表方案，支撑日均十亿级订单写入。",
+        "带领 4 人小组建设统一可观测性平台，线上故障平均定位时间缩短 60%。"
+      ]
+    },
+    {
+      "company": "B 网络科技",
+      "title": "后端工程师",
+      "start": "2019-07",
+      "end": "2021-02",
+      "location": "杭州",
+      "bullets": [
+        "使用 Python 与 Django 开发支付对账系统，日处理对账文件 200 万条。",
+        "引入 Redis 缓存与异步队列，将报表接口平均响应时间从 2s 降至 300ms。"
+      ]
+    }
+  ],
+  "projects": [
+    {
+      "name": "统一订单中台",
+      "role": "技术负责人",
+      "start": "2022-01",
+      "end": "2023-06",
+      "bullets": [
+        "抽象订单模型与状态机，支持 8 条业务线的差异化下单流程。",
+        "通过灰度发布与压测将大促峰值 QPS 提升至 12 万。"
+      ],
+      "tech": ["Go", "Kafka", "MySQL", "Kubernetes"]
+    },
+    {
+      "name": "可观测性平台",
+      "role": "核心开发",
+      "start": "2022-08",
+      "end": "2023-03",
+      "bullets": [
+        "接入 200+ 服务的指标、日志与链路追踪，统一告警入口。",
+        "基于 Prometheus 与自研聚合器实现分钟级容量预测。"
+      ],
+      "tech": ["Python", "Prometheus", "Grafana", "ClickHouse"]
+    }
+  ],
+  "education": [
+    {
+      "school": "某某大学",
+      "degree": "硕士",
+      "major": "计算机科学与技术",
+      "start": "2016-09",
+      "end": "2019-06",
+      "gpa": "3.8/4.0"
+    },
+    {
+      "school": "某某理工大学",
+      "degree": "本科",
+      "major": "软件工程",
+      "start": "2012-09",
+      "end": "2016-06",
+      "gpa": null
+    }
+  ],
+  "certifications": [
+    "AWS Certified Solutions Architect – Professional",
+    "CKA：Certified Kubernetes Administrator"
+  ],
+  "languages": [
+    "中文（母语）",
+    "英语（CET-6，可作为工作语言）"
+  ],
+  "other": [
+    "开源项目 fastapi-utils 贡献者",
+    "公司内部技术分享《高并发订单系统设计》主讲人"
+  ]
+}
