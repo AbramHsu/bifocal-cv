@@ -149,5 +149,9 @@ Ollama 不校验 key，随便填一个非空值即可。若用 Docker 运行而 
 
 ## 联系作者 / Contact
 
-- 中文：微信：`Abram_Star`
-- English: WeChat: `Abram_Star`
+本仓库是免费开源的。如果你需要更专业的简历优化服务（人工深度优化、求职策略咨询），欢迎联系作者：
+
+- 中文：微信：`Abram_Star`（添加时请注明「简历优化」）
+- English: WeChat: `Abram_Star` (please mention "resume optimization" when adding)
+
+也欢迎通过 GitHub Issues 反馈问题或提出建议。如果这个项目对你有帮助，欢迎点一个 Star ⭐。
