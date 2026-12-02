@@ -1,10 +1,12 @@
 # Bifocal — 双镜头简历优化
 
-> 双镜头看简历，零虚构改写。 · Two lenses. Zero fabrication.
+简体中文 | [English](README.en.md)
+
+> 双镜头看简历，零虚构改写。
+
+> 需要人工深度优化？见文末[联系方式](#联系作者--contact)。
 
 自托管、单用户的简历优化工具。上传简历、粘贴职位描述（JD），得到一个可导出、经过事实核查的改写版本。
-
-**English summary:** Bifocal is a self-hosted, single-user resume optimizer. Upload a PDF/DOCX/TXT resume and paste a job description; it extracts structured facts, scores the match from both a recruiter/ATS screening view and a hiring-manager competitiveness view, lists evidence-backed matches and severity-ranked gaps, offers a one-page gap supplement, and produces a fact-checked rewrite you can export as DOCX or PDF, plus interview preparation. Everything runs locally with SQLite, resume content is sent only to the OpenAI-compatible LLM endpoint you configure, and there is no telemetry, account system, or shipped vendor key. The rest of this README is in Chinese.
 
 ## 这是什么
 
@@ -22,7 +24,7 @@
 
 > 截图占位（Screenshot placeholder）：发布前将界面截图保存为 `docs/screenshot.png`，再把下面这行换成图片引用即可。
 >
-> `![bifocal 界面](docs/screenshot.png)`
+> `![Bifocal 界面](docs/screenshot.png)`
 
 ## 快速开始（Docker Compose）
 
@@ -151,7 +153,6 @@ Ollama 不校验 key，随便填一个非空值即可。若用 Docker 运行而 
 
 本仓库是免费开源的。如果你需要更专业的简历优化服务（人工深度优化、求职策略咨询），欢迎联系作者：
 
-- 中文：微信：`Abram_Star`（添加时请注明「简历优化」）
-- English: WeChat: `Abram_Star` (please mention "resume optimization" when adding)
+- 微信：`Abram_Star`（添加时请注明「简历优化」）
 
 也欢迎通过 GitHub Issues 反馈问题或提出建议。如果这个项目对你有帮助，欢迎点一个 Star ⭐。
