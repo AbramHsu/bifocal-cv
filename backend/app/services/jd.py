@@ -7,8 +7,9 @@ never re-analyzed) while keeping the original ``raw_text``. Both bump the input
 revision because every downstream artifact depends on the JD.
 
 ``save_context`` only stores the free-form company/team background; it does not
-call the LLM. Per the session ruling it sets ``context_ready`` only when a
-resume and a JD both exist and otherwise leaves the current status untouched.
+call the LLM. Because the context is an analysis input, saving it invalidates
+downstream artifacts, then promotes the status to ``context_ready`` when a
+resume and a JD both exist.
 """
 
 from __future__ import annotations
@@ -25,7 +26,6 @@ from app.services.session_store import (
     _has_resume,
     invalidate_downstream,
     set_status,
-    touch,
 )
 
 JD_ROLE = "JD 结构化分析引擎"
@@ -117,10 +117,12 @@ def save_context(
     else:
         record.text = text
 
+    # Extra context is an input like the resume and the JD: any change bumps
+    # the revision so derived artifacts (report, supplements, rewrite, ...)
+    # become stale instead of being shown as if still valid.
+    invalidate_downstream(db, session)
     if _has_resume(db, session.id) and _has_jd(db, session.id):
         set_status(db, session, SessionStatus.context_ready)
-    else:
-        touch(session)
 
     db.commit()
     db.refresh(record)
