@@ -5,6 +5,8 @@ import { RouterLink } from "vue-router";
 import { ApiError, messageOf } from "../api/client";
 import type { FactCheckClaim, SessionDetail } from "../api/types";
 import ClaimList from "../components/ClaimList.vue";
+import ErrorNote from "../components/ErrorNote.vue";
+import LoadingState from "../components/LoadingState.vue";
 import ResumePreview from "../components/ResumePreview.vue";
 import StepNav from "../components/StepNav.vue";
 import { exportEnabled, unsupportedClaimCount } from "../lib/exportGate";
@@ -393,7 +395,7 @@ onMounted(load);
   <section>
     <header class="flex flex-wrap items-end justify-between gap-4">
       <div>
-        <p class="text-[12.5px] tabular-nums text-ink-faint">会话 {{ id }} · 终稿</p>
+        <p class="eyebrow">终稿</p>
         <h1 class="page-title mt-2">{{ title }}</h1>
       </div>
       <div class="flex flex-wrap items-center gap-x-5 gap-y-2">
@@ -404,21 +406,18 @@ onMounted(load);
 
     <StepNav v-if="current" :status="current.status" class="mt-8" />
 
-    <p v-if="loading" class="mt-10 text-[13.5px] text-ink-faint" role="status">
-      正在读取终稿…
-    </p>
+    <LoadingState v-if="loading" label="正在读取终稿…" :lines="4" />
 
-    <div v-else-if="loadError" class="mt-8">
-      <p class="error-note" role="alert">
-        <span class="block">{{ loadError.text }}</span>
-        <span v-if="loadError.code" class="mt-1 block text-[11.5px] opacity-80">
-          错误码：{{ loadError.code }}
-        </span>
-      </p>
-      <p class="mt-5">
-        <RouterLink :to="reportPath" class="btn-quiet">返回报告与补充</RouterLink>
-      </p>
-    </div>
+    <ErrorNote
+      v-else-if="loadError"
+      class="mt-8"
+      :message="loadError.text"
+      :code="loadError.code"
+      retry-label="重试"
+      @retry="load"
+    >
+      <RouterLink :to="reportPath" class="btn-quiet">返回报告与补充</RouterLink>
+    </ErrorNote>
 
     <div
       v-else-if="missingOptimized"
@@ -446,6 +445,7 @@ onMounted(load);
           type="button"
           class="btn-primary"
           :disabled="running"
+          :aria-busy="phase === 'rewrite'"
           @click="regenerate"
         >
           {{ phase === "rewrite" ? "正在重新生成…" : "重新生成" }}
@@ -465,20 +465,14 @@ onMounted(load);
         正在记录你的确认…
       </p>
 
-      <div v-if="actionError" class="error-note mt-4" role="alert">
-        <span class="block">{{ actionError.text }}</span>
-        <span v-if="actionError.code" class="mt-1 block text-[11.5px] opacity-80">
-          错误码：{{ actionError.code }}
-        </span>
-        <button
-          v-if="lastAction"
-          type="button"
-          class="mt-2 underline underline-offset-4"
-          @click="retryLastAction"
-        >
-          重试
-        </button>
-      </div>
+      <ErrorNote
+        v-if="actionError"
+        class="mt-4"
+        :message="actionError.text"
+        :code="actionError.code"
+        :retry-label="lastAction ? '重试' : ''"
+        @retry="retryLastAction"
+      />
 
       <section class="mt-8 border-y border-rule py-5">
         <div class="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
@@ -488,18 +482,30 @@ onMounted(load);
           </span>
         </div>
 
-        <div v-if="factCheck" class="mt-4 grid grid-cols-3 gap-3 sm:max-w-md">
+        <div
+          v-if="factCheck"
+          class="mt-4 grid grid-cols-3 gap-3 sm:max-w-md"
+          role="group"
+          aria-label="事实核对统计"
+          aria-live="polite"
+        >
           <div class="border border-rule px-3 py-2">
             <p class="font-display text-xl tabular-nums text-ink">
               {{ counts.supported }}
             </p>
-            <p class="text-[12px] text-ink-faint">支持</p>
+            <p class="flex items-center gap-1.5 text-[12px] text-ink-faint">
+              <span class="h-1.5 w-1.5 rounded-full bg-accent" aria-hidden="true"></span>
+              支持
+            </p>
           </div>
           <div class="border border-rule px-3 py-2">
             <p class="font-display text-xl tabular-nums text-ink">
               {{ counts.derived }}
             </p>
-            <p class="text-[12px] text-ink-faint">推断</p>
+            <p class="flex items-center gap-1.5 text-[12px] text-ink-faint">
+              <span class="h-1.5 w-1.5 rounded-full bg-ink-soft" aria-hidden="true"></span>
+              推断
+            </p>
           </div>
           <div
             class="border px-3 py-2"
@@ -511,7 +517,14 @@ onMounted(load);
             >
               {{ counts.unsupported }}
             </p>
-            <p class="text-[12px] text-ink-faint">无依据</p>
+            <p class="flex items-center gap-1.5 text-[12px] text-ink-faint">
+              <span
+                class="h-1.5 w-1.5 rounded-full"
+                :class="counts.unsupported > 0 ? 'bg-danger' : 'bg-rule-strong'"
+                aria-hidden="true"
+              ></span>
+              无依据
+            </p>
           </div>
         </div>
         <p v-else class="mt-3 text-[13px] text-ink-faint">
@@ -534,6 +547,7 @@ onMounted(load);
           :key="claimListRenderKey"
           class="mt-4"
           :claims="claims"
+          :busy="running"
           @edit="onClaimEdit"
           @acknowledge="acknowledge"
         />
@@ -542,7 +556,7 @@ onMounted(load);
         <span class="block">事实核对还没有完成。</span>
         <button
           type="button"
-          class="mt-2 underline underline-offset-4"
+          class="btn-quiet mt-1"
           @click="runFactCheck(true)"
         >
           重新核对
@@ -616,14 +630,16 @@ onMounted(load);
             type="button"
             class="btn-primary"
             :disabled="!canExport"
+            :aria-busy="exporting === 'docx'"
             @click="downloadExport('docx')"
           >
             {{ exporting === "docx" ? "正在生成…" : "下载 DOCX" }}
           </button>
           <button
             type="button"
-            class="btn-primary"
+            class="btn-secondary"
             :disabled="!canExport"
+            :aria-busy="exporting === 'pdf'"
             @click="downloadExport('pdf')"
           >
             {{ exporting === "pdf" ? "正在生成…" : "下载 PDF" }}
@@ -637,6 +653,7 @@ onMounted(load);
             打印页 / 另存为 PDF
           </a>
         </div>
+        <p class="hint">DOCX 兼容多数招聘系统；PDF 适合直接投递或存档。</p>
         <p v-if="exportHint" class="hint">{{ exportHint }}</p>
         <p v-if="exporting" class="notice mt-4" role="status">
           正在生成 {{ exporting.toUpperCase() }} 文件，请稍候。
@@ -674,7 +691,7 @@ onMounted(load);
           <button
             v-if="exportError.code === 'fact_check_required'"
             type="button"
-            class="mt-2 underline underline-offset-4"
+            class="note-action mt-2"
             :disabled="running"
             @click="runFactCheck(true)"
           >
@@ -686,7 +703,7 @@ onMounted(load);
             :href="printPath"
             target="_blank"
             rel="noopener"
-            class="mt-2 inline-block underline underline-offset-4"
+            class="note-action mt-2"
           >
             打开打印页
           </a>
@@ -694,7 +711,7 @@ onMounted(load);
           <RouterLink
             v-if="exportError.code === 'stale'"
             :to="sessionPath"
-            class="mt-2 inline-block underline underline-offset-4"
+            class="note-action mt-2"
           >
             返回重新分析
           </RouterLink>

@@ -363,12 +363,14 @@ test("home → intake → report → supplement → final → interview prep", a
 
   // Home: empty history, start a new analysis.
   await page.goto("/");
-  await expect(page.getByRole("heading", { name: "分析记录" })).toBeVisible();
+  await expect(
+    page.getByRole("heading", { name: "分析记录", exact: true }),
+  ).toBeVisible();
   await page.getByRole("button", { name: "新建分析" }).first().click();
 
   // Step 1: paste the resume.
   await expect(page.getByRole("heading", { name: "第一步 · 上传简历" })).toBeVisible();
-  await page.getByRole("button", { name: "粘贴文本" }).click();
+  await page.getByRole("tab", { name: "粘贴文本" }).click();
   await page.locator("#resume-text").fill("张三\n后端工程师\nQPS 提升 20%");
   await page.getByRole("button", { name: "解析简历" }).click();
 

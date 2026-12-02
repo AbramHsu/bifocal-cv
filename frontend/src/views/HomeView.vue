@@ -4,6 +4,8 @@ import { RouterLink, useRouter } from "vue-router";
 
 import { messageOf } from "../api/client";
 import type { SessionStatus, SessionSummary } from "../api/types";
+import ErrorNote from "../components/ErrorNote.vue";
+import LoadingState from "../components/LoadingState.vue";
 import { useSessionStore } from "../stores/session";
 
 const store = useSessionStore();
@@ -122,6 +124,11 @@ function onDialogClose(): void {
   confirmTarget.value = null;
 }
 
+function onDialogClick(event: MouseEvent): void {
+  // Clicking the backdrop (the dialog element itself, outside the form) closes.
+  if (event.target === confirmDialog.value) closeConfirm();
+}
+
 async function confirmDelete(): Promise<void> {
   const target = confirmTarget.value;
   if (target === null) return;
@@ -164,17 +171,22 @@ function formatDate(value: string): string {
         type="button"
         class="btn-primary"
         :disabled="creating"
+        :aria-busy="creating"
         @click="createSession"
       >
         {{ creating ? "正在创建…" : "新建分析" }}
       </button>
     </div>
 
-    <p v-if="pageError" class="error-note mt-8" role="alert">{{ pageError }}</p>
+    <ErrorNote
+      v-if="pageError"
+      class="mt-8"
+      :message="pageError"
+      retry-label="重试"
+      @retry="load"
+    />
 
-    <p v-if="!loaded" class="mt-10 text-[13.5px] text-ink-faint" role="status">
-      正在读取分析记录…
-    </p>
+    <LoadingState v-if="!loaded" label="正在读取分析记录…" :lines="4" />
 
     <ul
       v-else-if="store.sessions.length"
@@ -182,11 +194,11 @@ function formatDate(value: string): string {
     >
       <li v-for="session in store.sessions" :key="session.id">
         <div
-          class="group -mx-3 flex items-start justify-between gap-5 px-3 py-5 transition-colors hover:bg-paper-deep"
+          class="group -mx-3 flex items-start justify-between gap-5 px-3 py-4 transition-colors hover:bg-paper-deep focus-within:bg-paper-deep"
         >
           <RouterLink
             :to="{ name: 'session', params: { id: session.id } }"
-            class="min-w-0 flex-1"
+            class="min-w-0 flex-1 py-1"
           >
             <span class="flex flex-wrap items-baseline gap-x-3 gap-y-1">
               <span
@@ -209,9 +221,24 @@ function formatDate(value: string): string {
           </RouterLink>
           <button
             type="button"
-            class="btn-danger mt-0.5 shrink-0"
+            class="btn-danger mt-2 shrink-0"
+            :aria-label="`删除「${displayTitle(session)}」`"
             @click="askDelete(session)"
           >
+            <svg
+              class="h-3.5 w-3.5"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              aria-hidden="true"
+            >
+              <path
+                d="M4 7h16M10 11v6m4-6v6M5 7l1 13h12l1-13M9 7V4h6v3"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+              />
+            </svg>
             删除
           </button>
         </div>
@@ -222,7 +249,7 @@ function formatDate(value: string): string {
       v-else-if="!pageError"
       class="mt-10 border-y border-rule px-6 py-14 text-center"
     >
-      <p class="font-display text-xl leading-snug text-ink">还没有分析记录</p>
+      <h2 class="font-display text-xl leading-snug text-ink">还没有分析记录</h2>
       <p class="mx-auto mt-3 max-w-md text-pretty text-[13.5px] leading-7 text-ink-soft">
         上传一份简历，粘贴目标岗位的 JD，先看清它离这个岗位还有多远。
       </p>
@@ -230,30 +257,39 @@ function formatDate(value: string): string {
         type="button"
         class="btn-primary mt-7"
         :disabled="creating"
+        :aria-busy="creating"
         @click="createSession"
       >
         新建分析
       </button>
     </div>
 
-    <div v-if="store.sessions.length" class="mt-8 flex justify-end">
+    <div
+      v-if="store.sessions.length"
+      class="mt-8 flex flex-wrap items-center justify-between gap-3"
+    >
+      <p class="text-[12.5px] tabular-nums text-ink-faint">
+        共 {{ store.sessions.length }} 条记录
+      </p>
       <button type="button" class="btn-danger" @click="askClear">清空全部数据</button>
     </div>
 
     <dialog
       ref="confirmDialog"
-      class="w-[min(28rem,calc(100vw-2rem))] border border-rule-strong bg-paper p-0 text-ink"
+      class="w-[min(28rem,calc(100vw-2rem))] border border-rule-strong bg-paper p-0 text-ink shadow-2xl"
       aria-labelledby="confirm-title"
+      aria-describedby="confirm-body"
       @close="onDialogClose"
+      @click="onDialogClick"
     >
       <form class="p-6 sm:p-7" @submit.prevent="confirmDelete">
         <h2 id="confirm-title" class="font-display text-xl leading-snug">
           {{ confirmHeading }}
         </h2>
-        <p class="mt-3 text-[13.5px] leading-6 text-ink-soft">{{ confirmBody }}</p>
-        <p v-if="confirmError" class="error-note mt-4" role="alert">
-          {{ confirmError }}
+        <p id="confirm-body" class="mt-3 text-[13.5px] leading-6 text-ink-soft">
+          {{ confirmBody }}
         </p>
+        <ErrorNote v-if="confirmError" class="mt-4" :message="confirmError" />
         <div class="mt-7 flex items-center justify-end gap-5">
           <button
             type="button"
@@ -265,8 +301,9 @@ function formatDate(value: string): string {
           </button>
           <button
             type="submit"
-            class="inline-flex items-center justify-center bg-danger px-4 py-2.5 text-[13.5px] font-medium text-paper transition-colors hover:bg-danger-deep disabled:cursor-not-allowed disabled:opacity-50"
+            class="btn-danger-solid"
             :disabled="confirmBusy"
+            :aria-busy="confirmBusy"
           >
             {{ confirmBusy ? "正在删除…" : confirmLabel }}
           </button>

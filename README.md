@@ -20,11 +20,29 @@
 6. 生成改写版简历，经过事实核查后导出 DOCX / PDF。
 7. 查看面试准备建议：优先补齐的差距、可能被问到的问题和能力提升计划。
 
-## 截图
+## 界面预览
 
-> 截图占位（Screenshot placeholder）：发布前将界面截图保存为 `docs/screenshot.png`，再把下面这行换成图片引用即可。
->
-> `![Bifocal 界面](docs/screenshot.png)`
+<p align="center">
+  <img src="docs/screenshots/report.png" alt="双镜头分析报告：过筛概率与面试竞争力两个视角" width="100%" />
+</p>
+
+<p align="center">
+  <img src="docs/screenshots/final.png" alt="终稿与事实核对：逐条标注支持、推断与无依据内容" width="49%" />
+  <img src="docs/screenshots/interview.png" alt="面试准备：优先补强的能力与可能的问题" width="49%" />
+</p>
+
+<p align="center">
+  <img src="docs/screenshots/home.png" alt="分析记录：每次分析的结果与进度" width="49%" />
+  <img src="docs/screenshots/settings.png" alt="模型设置：OpenAI 兼容接口与预设" width="49%" />
+</p>
+
+<p align="center">
+  <img src="docs/screenshots/mobile-report.png" alt="手机上的分析报告" width="260" />
+  <br />
+  <sub>同一套界面在手机上收拢为紧凑的步骤指示与单列评分卡。</sub>
+</p>
+
+> 截图由 `frontend/e2e/screenshots.spec.ts` 生成，示例数据均为虚构。
 
 ## 快速开始（Docker Compose）
 

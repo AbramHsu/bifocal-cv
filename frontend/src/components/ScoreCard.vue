@@ -42,13 +42,25 @@ const toneLabel = computed(() =>
 const blockers = computed(() => props.lens.blockers ?? []);
 
 const subscoreLabel = (id: string): string => SUBSCORE_LABELS[id] ?? id;
+
+function pct(value: number): string {
+  const clamped = Number.isFinite(value) ? Math.min(100, Math.max(0, value)) : 0;
+  return `${clamped}%`;
+}
 </script>
 
 <template>
   <section class="flex h-full flex-col border border-rule bg-surface px-5 py-6 sm:px-6">
-    <p class="text-[11.5px] tracking-[0.18em] text-ink-faint">
-      {{ toneLabel }}
-    </p>
+    <div class="flex items-center gap-2">
+      <span
+        class="h-1.5 w-1.5 rounded-full"
+        :class="tone === 'screen' ? 'bg-accent' : 'bg-ink'"
+        aria-hidden="true"
+      ></span>
+      <p class="text-[11.5px] tracking-[0.18em] text-ink-faint">
+        {{ toneLabel }}
+      </p>
+    </div>
     <h3 class="mt-2 font-display text-[17px] leading-snug text-ink">
       {{ title }}
     </h3>
@@ -74,10 +86,41 @@ const subscoreLabel = (id: string): string => SUBSCORE_LABELS[id] ?? id;
     </div>
 
     <div
+      class="mt-4 h-1 w-full bg-rule"
+      role="meter"
+      aria-valuemin="0"
+      aria-valuemax="100"
+      :aria-valuenow="lens.score"
+      :aria-label="`${title}得分 ${lens.score} / 100`"
+    >
+      <div
+        class="h-full transition-[width] duration-500 ease-editorial"
+        :class="tone === 'screen' ? 'bg-accent' : 'bg-ink'"
+        :style="{ width: pct(lens.score) }"
+      ></div>
+    </div>
+
+    <div
       v-if="blockers.length"
       class="mt-5 border-l-2 border-danger bg-danger-soft px-4 py-3"
     >
-      <p class="text-[11.5px] tracking-[0.18em] text-danger">阻断项</p>
+      <p class="flex items-center gap-1.5 text-[11.5px] tracking-[0.18em] text-danger">
+        <svg
+          class="h-3.5 w-3.5 shrink-0"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2"
+          aria-hidden="true"
+        >
+          <path
+            d="M12 9v4m0 4h.01M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0Z"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+          />
+        </svg>
+        阻断项
+      </p>
       <ul class="mt-2 space-y-1.5">
         <li
           v-for="(blocker, index) in blockers"
@@ -89,11 +132,17 @@ const subscoreLabel = (id: string): string => SUBSCORE_LABELS[id] ?? id;
       </ul>
     </div>
 
-    <details v-if="lens.subscores.length" class="mt-6 border-t border-rule pt-4">
+    <details v-if="lens.subscores.length" class="group mt-6 border-t border-rule pt-4">
       <summary
-        class="cursor-pointer select-none text-[12.5px] text-ink-soft transition-colors hover:text-ink"
+        class="flex cursor-pointer list-none select-none items-center justify-between gap-3 text-[12.5px] text-ink-soft transition-colors hover:text-ink [&::-webkit-details-marker]:hidden"
       >
-        评分明细（{{ lens.subscores.length }} 项）
+        <span>评分明细（{{ lens.subscores.length }} 项）</span>
+        <span
+          class="text-[15px] leading-none text-ink-faint transition-transform duration-150 group-open:rotate-45"
+          aria-hidden="true"
+        >
+          +
+        </span>
       </summary>
       <ul class="mt-4 space-y-4">
         <li
@@ -105,7 +154,13 @@ const subscoreLabel = (id: string): string => SUBSCORE_LABELS[id] ?? id;
             <span class="font-medium text-ink">{{ subscoreLabel(subscore.id) }}</span>
             <span class="tabular-nums text-ink-soft">{{ subscore.score }}</span>
           </div>
-          <p v-if="subscore.rationale" class="mt-1 text-pretty text-ink-soft">
+          <div class="mt-1 h-px w-full bg-rule" aria-hidden="true">
+            <div
+              class="h-px bg-ink-soft"
+              :style="{ width: pct(subscore.score) }"
+            ></div>
+          </div>
+          <p v-if="subscore.rationale" class="mt-1.5 text-pretty text-ink-soft">
             {{ subscore.rationale }}
           </p>
           <ul v-if="subscore.evidence.length" class="mt-2 space-y-1">

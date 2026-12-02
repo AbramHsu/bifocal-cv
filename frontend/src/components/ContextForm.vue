@@ -41,7 +41,7 @@ function submit(): void {
 
 <template>
   <div>
-    <p class="max-w-2xl text-pretty text-[13.5px] leading-7 text-ink-soft">
+    <p id="context-intro" class="max-w-2xl text-pretty text-[13.5px] leading-7 text-ink-soft">
       团队在做什么、看重什么、最近遇到什么问题——这些内容只作为背景，影响怎么组织与突出简历，不会被当作你的履历事实。
     </p>
 
@@ -50,7 +50,7 @@ function submit(): void {
         v-for="example in EXAMPLES"
         :key="example"
         type="button"
-        class="border border-rule px-2.5 py-1 text-left text-[12px] leading-5 text-ink-soft transition-colors hover:border-accent hover:text-accent disabled:cursor-not-allowed disabled:opacity-50"
+        class="min-h-[44px] border border-rule px-2.5 py-2 text-left text-[12px] leading-5 text-ink-soft transition-colors hover:border-accent hover:text-accent disabled:cursor-not-allowed disabled:opacity-50"
         :disabled="busy"
         @click="appendExample(example)"
       >
@@ -62,10 +62,11 @@ function submit(): void {
       ref="textarea"
       v-model="draft"
       rows="8"
-      class="mt-4 w-full border border-rule bg-surface px-4 py-3 text-[13.5px] leading-6 text-ink placeholder:text-ink-faint focus:border-accent focus:outline-none"
+      class="input-box mt-4"
       :disabled="busy"
       placeholder="例如：团队正在重做结算系统，最痛的是对账慢、月底加班多。直属上级偏工程背景，看重可落地的方案。"
       aria-label="公司 / 团队背景补充"
+      aria-describedby="context-intro"
     ></textarea>
 
     <div class="mt-5 flex flex-wrap items-center gap-x-5 gap-y-3">

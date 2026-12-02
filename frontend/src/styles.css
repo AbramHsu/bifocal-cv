@@ -8,7 +8,13 @@
   }
 
   body {
-    @apply min-h-screen text-[15px] leading-relaxed;
+    @apply min-h-dvh text-[15px] leading-relaxed;
+  }
+
+  h1,
+  h2,
+  h3 {
+    text-wrap: balance;
   }
 
   ::selection {
@@ -21,17 +27,44 @@
   }
 
   dialog::backdrop {
-    background: rgba(17, 24, 39, 0.32);
+    background: rgba(17, 24, 39, 0.48);
+    backdrop-filter: blur(3px);
   }
 }
 
 @layer components {
+  .skip-link {
+    position: absolute;
+    left: -9999px;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+  }
+
+  .skip-link:focus {
+    position: fixed;
+    left: 1rem;
+    top: 1rem;
+    z-index: 50;
+    width: auto;
+    height: auto;
+    overflow: visible;
+    background-color: theme("colors.ink.DEFAULT");
+    color: theme("colors.paper.DEFAULT");
+    padding: 0.625rem 1rem;
+    font-size: 13.5px;
+  }
+
   .page-title {
-    @apply font-display text-[1.9rem] leading-[1.25] tracking-tight text-ink sm:text-[2.2rem];
+    @apply font-display text-[1.9rem] leading-[1.2] tracking-tight text-ink text-balance sm:text-[2.2rem];
+  }
+
+  .eyebrow {
+    @apply text-[12px] tracking-[0.16em] text-ink-faint;
   }
 
   .nav-link {
-    @apply text-ink-soft transition-colors hover:text-ink;
+    @apply inline-flex min-h-[44px] items-center text-ink-soft transition-colors hover:text-ink;
   }
 
   .nav-link.router-link-exact-active {
@@ -39,19 +72,48 @@
   }
 
   .btn-primary {
-    @apply inline-flex items-center justify-center gap-1.5 bg-ink px-4 py-2.5 text-[13.5px] font-medium text-paper transition-colors hover:bg-accent disabled:cursor-not-allowed disabled:opacity-50;
+    @apply inline-flex min-h-[44px] items-center justify-center gap-1.5 bg-ink px-5 py-2.5 text-[13.5px] font-medium text-paper transition-colors duration-150 hover:bg-accent active:bg-accent-deep disabled:cursor-not-allowed disabled:opacity-50;
+  }
+
+  .btn-secondary {
+    @apply inline-flex min-h-[44px] items-center justify-center gap-1.5 border border-ink px-5 py-2.5 text-[13.5px] font-medium text-ink transition-colors duration-150 hover:bg-ink hover:text-paper active:bg-ink disabled:cursor-not-allowed disabled:opacity-50;
   }
 
   .btn-quiet {
-    @apply text-[13.5px] text-ink-soft underline decoration-rule underline-offset-4 transition-colors hover:text-ink hover:decoration-accent disabled:cursor-not-allowed disabled:opacity-50;
+    @apply relative inline-flex min-h-[32px] items-center text-[13.5px] text-ink-soft underline decoration-rule-strong underline-offset-4 transition-colors duration-150 hover:text-ink hover:decoration-accent disabled:cursor-not-allowed disabled:opacity-50;
   }
 
   .btn-danger {
-    @apply text-[13.5px] text-ink-soft underline decoration-transparent underline-offset-4 transition-colors hover:text-danger hover:decoration-danger;
+    @apply relative inline-flex min-h-[32px] items-center gap-1.5 text-[13.5px] text-ink-soft underline decoration-transparent underline-offset-4 transition-colors duration-150 hover:text-danger hover:decoration-danger disabled:cursor-not-allowed disabled:opacity-50;
+  }
+
+  .btn-danger-solid {
+    @apply inline-flex min-h-[44px] items-center justify-center gap-1.5 bg-danger px-5 py-2.5 text-[13.5px] font-medium text-paper transition-colors duration-150 hover:bg-danger-deep active:bg-danger-deep disabled:cursor-not-allowed disabled:opacity-50;
+  }
+
+  .note-action {
+    @apply relative inline-flex min-h-[28px] items-center text-[12.5px] text-danger underline decoration-danger/40 underline-offset-4 transition-colors hover:decoration-danger disabled:cursor-not-allowed disabled:opacity-50;
+  }
+
+  /* Expand the tap area of text-only controls without changing layout. */
+  .btn-quiet::after,
+  .btn-danger::after,
+  .note-action::after {
+    content: "";
+    position: absolute;
+    inset: -0.5rem;
   }
 
   .field {
-    @apply w-full border-b border-rule bg-transparent px-0 py-2.5 text-[15px] text-ink placeholder:text-ink-faint focus:border-accent focus:outline-none;
+    @apply w-full border-b border-rule-strong bg-transparent px-0 py-2.5 text-[16px] leading-6 text-ink transition-colors placeholder:text-ink-faint focus:border-accent disabled:cursor-not-allowed disabled:opacity-60 sm:text-[15px];
+  }
+
+  .input-box {
+    @apply w-full border border-rule-strong bg-surface px-3.5 py-3 text-[16px] leading-6 text-ink transition-colors placeholder:text-ink-faint focus:border-accent disabled:cursor-not-allowed disabled:opacity-60 sm:text-[13.5px];
+  }
+
+  .select-box {
+    @apply w-auto border border-rule-strong bg-surface px-2.5 py-2.5 text-[16px] text-ink transition-colors focus:border-accent disabled:cursor-not-allowed disabled:opacity-60 sm:py-1.5 sm:text-[13px];
   }
 
   .label {
@@ -68,6 +130,10 @@
 
   .notice {
     @apply border-l-2 border-accent bg-accent-soft px-4 py-3 text-[13px] leading-6 text-ink;
+  }
+
+  .skeleton {
+    @apply animate-pulse bg-paper-deep;
   }
 }
 

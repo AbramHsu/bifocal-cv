@@ -112,9 +112,9 @@ function patchExperience(partial: Partial<NewExperience>): void {
     :class="gap.severity === 'blocking' ? 'border-l-2 border-l-danger' : ''"
   >
     <div class="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-2">
-      <h4 class="max-w-2xl text-pretty text-[15px] font-medium leading-7 text-ink">
+      <h3 class="max-w-2xl text-pretty text-[15px] font-medium leading-7 text-ink">
         {{ gap.requirement }}
-      </h4>
+      </h3>
       <span
         class="shrink-0 border px-2 py-0.5 text-[11.5px] leading-5"
         :class="
@@ -156,7 +156,7 @@ function patchExperience(partial: Partial<NewExperience>): void {
       :id="`gap-answer-${gap.id}`"
       v-model="answer"
       rows="3"
-      class="mt-2 w-full border border-rule bg-paper px-3.5 py-2.5 text-[13.5px] leading-6 text-ink placeholder:text-ink-faint focus:border-accent focus:outline-none disabled:cursor-not-allowed disabled:opacity-60"
+      class="input-box mt-2"
       :disabled="disabled"
       placeholder="只写真实发生过的内容：项目 / 数字 / 工具 / 场景。没有就留空。"
     ></textarea>
@@ -168,7 +168,7 @@ function patchExperience(partial: Partial<NewExperience>): void {
       <select
         :id="`gap-target-${gap.id}`"
         v-model="targetType"
-        class="border border-rule bg-paper px-2.5 py-1.5 text-[12.5px] text-ink focus:border-accent focus:outline-none disabled:cursor-not-allowed disabled:opacity-60"
+        class="select-box"
         :disabled="disabled"
       >
         <option value="existing">现有经历</option>
@@ -188,7 +188,8 @@ function patchExperience(partial: Partial<NewExperience>): void {
       <select
         :id="`gap-ref-${gap.id}`"
         v-model="refValue"
-        class="mt-1 block w-full border border-rule bg-paper px-2.5 py-1.5 text-[13px] text-ink focus:border-accent focus:outline-none disabled:cursor-not-allowed disabled:opacity-60"
+        class="input-box mt-1"
+        :aria-describedby="pending ? `gap-pending-${gap.id}` : undefined"
         :disabled="disabled"
       >
         <option value="">不指定（待确认，不进入改写）</option>
@@ -201,7 +202,9 @@ function patchExperience(partial: Partial<NewExperience>): void {
       </p>
       <p
         v-if="pending"
+        :id="`gap-pending-${gap.id}`"
         class="mt-2 border-l-2 border-danger bg-danger-soft px-3 py-2 text-[12px] leading-5 text-danger"
+        role="alert"
       >
         待确认（未定位，不进入改写）：请选择具体{{ modelValue.targetType === "project" ? "项目" : "经历" }}，或留空后仍可提交，由你之后补充定位。
       </p>
@@ -217,7 +220,7 @@ function patchExperience(partial: Partial<NewExperience>): void {
           <input
             v-model="company"
             type="text"
-            class="mt-1 block w-full border border-rule bg-paper px-2.5 py-1.5 text-[13px] text-ink focus:border-accent focus:outline-none disabled:cursor-not-allowed disabled:opacity-60"
+            class="input-box mt-1"
             :disabled="disabled"
             placeholder="公司或组织名称"
           />
@@ -227,7 +230,7 @@ function patchExperience(partial: Partial<NewExperience>): void {
           <input
             v-model="experienceTitle"
             type="text"
-            class="mt-1 block w-full border border-rule bg-paper px-2.5 py-1.5 text-[13px] text-ink focus:border-accent focus:outline-none disabled:cursor-not-allowed disabled:opacity-60"
+            class="input-box mt-1"
             :disabled="disabled"
             placeholder="担任的角色"
           />
@@ -237,7 +240,7 @@ function patchExperience(partial: Partial<NewExperience>): void {
           <input
             v-model="experienceStart"
             type="text"
-            class="mt-1 block w-full border border-rule bg-paper px-2.5 py-1.5 text-[13px] text-ink focus:border-accent focus:outline-none disabled:cursor-not-allowed disabled:opacity-60"
+            class="input-box mt-1"
             :disabled="disabled"
             placeholder="例如 2023.06"
           />
@@ -247,7 +250,7 @@ function patchExperience(partial: Partial<NewExperience>): void {
           <input
             v-model="experienceEnd"
             type="text"
-            class="mt-1 block w-full border border-rule bg-paper px-2.5 py-1.5 text-[13px] text-ink focus:border-accent focus:outline-none disabled:cursor-not-allowed disabled:opacity-60"
+            class="input-box mt-1"
             :disabled="disabled"
             placeholder="例如 至今"
           />
@@ -259,7 +262,7 @@ function patchExperience(partial: Partial<NewExperience>): void {
         <textarea
           v-model="bulletsText"
           rows="3"
-          class="mt-1 block w-full border border-rule bg-paper px-2.5 py-1.5 text-[13px] leading-6 text-ink focus:border-accent focus:outline-none disabled:cursor-not-allowed disabled:opacity-60"
+          class="input-box mt-1"
           :disabled="disabled"
           placeholder="例如：把对账流程自动化，每月节省 20 小时。"
         ></textarea>
@@ -278,6 +281,7 @@ function patchExperience(partial: Partial<NewExperience>): void {
       <p
         v-if="incompleteNewExperience && modelValue.answer.trim()"
         class="mt-2 text-[12px] leading-5 text-danger"
+        role="alert"
       >
         新增经历需要填写公司、职位、开始与结束时间，并勾选确认，否则无法提交。
       </p>

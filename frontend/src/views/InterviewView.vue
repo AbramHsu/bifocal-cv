@@ -4,6 +4,8 @@ import { RouterLink } from "vue-router";
 
 import { ApiError, messageOf } from "../api/client";
 import type { SessionDetail } from "../api/types";
+import ErrorNote from "../components/ErrorNote.vue";
+import LoadingState from "../components/LoadingState.vue";
 import StepNav from "../components/StepNav.vue";
 import { useSessionStore } from "../stores/session";
 
@@ -84,7 +86,7 @@ onMounted(load);
   <section>
     <header class="flex flex-wrap items-end justify-between gap-4">
       <div>
-        <p class="text-[12.5px] tabular-nums text-ink-faint">会话 {{ id }} · 面试准备</p>
+        <p class="eyebrow">面试准备</p>
         <h1 class="page-title mt-2">{{ title }}</h1>
       </div>
       <div class="flex flex-wrap items-center gap-x-5 gap-y-2">
@@ -95,21 +97,18 @@ onMounted(load);
 
     <StepNav v-if="current" :status="current.status" class="mt-8" />
 
-    <p v-if="loading" class="mt-10 text-[13.5px] text-ink-faint" role="status">
-      正在读取面试准备…
-    </p>
+    <LoadingState v-if="loading" label="正在读取面试准备…" :lines="4" />
 
-    <div v-else-if="loadError" class="mt-8">
-      <p class="error-note" role="alert">
-        <span class="block">{{ loadError.text }}</span>
-        <span v-if="loadError.code" class="mt-1 block text-[11.5px] opacity-80">
-          错误码：{{ loadError.code }}
-        </span>
-      </p>
-      <p class="mt-5">
-        <RouterLink :to="finalPath" class="btn-quiet">返回终稿</RouterLink>
-      </p>
-    </div>
+    <ErrorNote
+      v-else-if="loadError"
+      class="mt-8"
+      :message="loadError.text"
+      :code="loadError.code"
+      retry-label="重试"
+      @retry="load"
+    >
+      <RouterLink :to="finalPath" class="btn-quiet">返回终稿</RouterLink>
+    </ErrorNote>
 
     <div
       v-else-if="missingOptimized"
@@ -130,20 +129,14 @@ onMounted(load);
         正在基于匹配报告与终稿准备面试方案，模型调用可能需要几十秒，请不要关闭页面。
       </p>
 
-      <div v-if="generateError" class="error-note mt-6" role="alert">
-        <span class="block">{{ generateError.text }}</span>
-        <span v-if="generateError.code" class="mt-1 block text-[11.5px] opacity-80">
-          错误码：{{ generateError.code }}
-        </span>
-        <button
-          type="button"
-          class="mt-2 underline underline-offset-4"
-          :disabled="generating"
-          @click="generate"
-        >
-          重试
-        </button>
-      </div>
+      <ErrorNote
+        v-if="generateError"
+        class="mt-6"
+        :message="generateError.text"
+        :code="generateError.code"
+        retry-label="重试"
+        @retry="generate"
+      />
 
       <template v-if="prep">
         <section class="mt-10">
@@ -191,28 +184,36 @@ onMounted(load);
             <li
               v-for="(item, index) in prep.likely_questions"
               :key="`question-${index}`"
-              class="px-1 py-6 sm:px-3"
+              class="flex gap-4 px-1 py-6 sm:px-3"
             >
-              <h3 class="text-pretty text-[15px] font-medium leading-7 text-ink">
-                {{ item.question }}
-              </h3>
-              <p v-if="item.why_asked" class="mt-2 text-pretty text-[13px] leading-6 text-ink-soft">
-                <span class="text-ink-faint">为什么问：</span>{{ item.why_asked }}
-              </p>
-              <p v-if="item.how_to_answer" class="mt-1 text-pretty text-[13px] leading-6 text-ink-soft">
-                <span class="text-ink-faint">回答思路：</span>{{ item.how_to_answer }}
-              </p>
-              <div v-if="item.evidence_to_prepare.length" class="mt-2">
-                <p class="text-[12.5px] text-ink-faint">要准备的证据：</p>
-                <ul class="mt-1 list-disc space-y-1 pl-5">
-                  <li
-                    v-for="(evidence, evidenceIndex) in item.evidence_to_prepare"
-                    :key="evidenceIndex"
-                    class="text-[13px] leading-6 text-ink-soft"
-                  >
-                    {{ evidence }}
-                  </li>
-                </ul>
+              <span
+                class="shrink-0 pt-0.5 font-display text-[12px] tabular-nums text-ink-faint"
+                aria-hidden="true"
+              >
+                {{ String(index + 1).padStart(2, "0") }}
+              </span>
+              <div class="min-w-0 flex-1">
+                <h3 class="text-pretty text-[15px] font-medium leading-7 text-ink">
+                  {{ item.question }}
+                </h3>
+                <p v-if="item.why_asked" class="mt-2 text-pretty text-[13px] leading-6 text-ink-soft">
+                  <span class="text-ink-faint">为什么问：</span>{{ item.why_asked }}
+                </p>
+                <p v-if="item.how_to_answer" class="mt-1 text-pretty text-[13px] leading-6 text-ink-soft">
+                  <span class="text-ink-faint">回答思路：</span>{{ item.how_to_answer }}
+                </p>
+                <div v-if="item.evidence_to_prepare.length" class="mt-2">
+                  <p class="text-[12.5px] text-ink-faint">要准备的证据：</p>
+                  <ul class="mt-1 list-disc space-y-1 pl-5">
+                    <li
+                      v-for="(evidence, evidenceIndex) in item.evidence_to_prepare"
+                      :key="evidenceIndex"
+                      class="text-[13px] leading-6 text-ink-soft"
+                    >
+                      {{ evidence }}
+                    </li>
+                  </ul>
+                </div>
               </div>
             </li>
           </ol>
@@ -241,7 +242,7 @@ onMounted(load);
                 </h3>
                 <span
                   v-if="item.timeframe"
-                  class="shrink-0 text-[12px] text-ink-faint"
+                  class="shrink-0 border border-rule-strong px-2 py-0.5 text-[11.5px] leading-5 text-ink-soft"
                 >
                   {{ item.timeframe }}
                 </span>

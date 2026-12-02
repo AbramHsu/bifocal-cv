@@ -9,7 +9,9 @@ import type {
   SessionDetail,
   SupplementIn,
 } from "../api/types";
+import ErrorNote from "../components/ErrorNote.vue";
 import GapCard from "../components/GapCard.vue";
+import LoadingState from "../components/LoadingState.vue";
 import MatchList from "../components/MatchList.vue";
 import ScoreCard from "../components/ScoreCard.vue";
 import StepNav from "../components/StepNav.vue";
@@ -205,7 +207,7 @@ onMounted(load);
   <section>
     <header class="flex flex-wrap items-end justify-between gap-4">
       <div>
-        <p class="text-[12.5px] tabular-nums text-ink-faint">会话 {{ id }}</p>
+        <p class="eyebrow">分析报告</p>
         <h1 class="page-title mt-2">{{ title }}</h1>
       </div>
       <RouterLink to="/" class="btn-quiet">返回分析记录</RouterLink>
@@ -213,9 +215,12 @@ onMounted(load);
 
     <StepNav v-if="current" :status="current.status" class="mt-8" />
 
-    <p v-if="loading" class="mt-10 text-[13.5px] text-ink-faint" role="status">
-      正在读取分析报告…
-    </p>
+    <LoadingState
+      v-if="loading"
+      label="正在读取分析报告…"
+      :cards="2"
+      :lines="4"
+    />
 
     <div v-else-if="stale" class="mt-10 border-y border-rule px-6 py-12 text-center">
       <p class="text-[12.5px] text-ink-faint">报告已过期</p>
@@ -230,19 +235,19 @@ onMounted(load);
       </RouterLink>
     </div>
 
-    <div v-else-if="loadError" class="mt-8">
-      <p class="error-note" role="alert">
-        <span class="block">{{ loadError.text }}</span>
-        <span v-if="loadError.code" class="mt-1 block text-[11.5px] opacity-80">
-          错误码：{{ loadError.code }}
-        </span>
-      </p>
-      <p class="mt-5">
-        <RouterLink :to="sessionPath" class="btn-quiet">返回分析步骤</RouterLink>
-      </p>
-    </div>
+    <ErrorNote
+      v-else-if="loadError"
+      class="mt-8"
+      :message="loadError.text"
+      :code="loadError.code"
+      retry-label="重试"
+      @retry="load"
+    >
+      <RouterLink :to="sessionPath" class="btn-quiet">返回分析步骤</RouterLink>
+    </ErrorNote>
 
     <template v-else-if="report">
+      <h2 class="sr-only">双镜头评分</h2>
       <div class="mt-8 grid gap-5 md:grid-cols-2">
         <ScoreCard title="过筛概率" tone="screen" :lens="report.screening" />
         <ScoreCard
@@ -252,12 +257,12 @@ onMounted(load);
         />
       </div>
 
-      <div v-if="report.summary" class="mt-5 border-y border-rule px-1 py-5 sm:px-3">
-        <h2 class="text-[12px] tracking-[0.18em] text-ink-faint">综合判断</h2>
+      <figure v-if="report.summary" class="mt-8 border-l-2 border-accent pl-5">
+        <figcaption class="eyebrow">综合判断</figcaption>
         <p class="mt-2 max-w-3xl text-pretty font-display text-[15px] leading-7 text-ink">
           {{ report.summary }}
         </p>
-      </div>
+      </figure>
 
       <section class="mt-12">
         <div class="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
@@ -311,7 +316,7 @@ onMounted(load);
             id="global-supplement"
             v-model="globalAnswer"
             rows="4"
-            class="mt-3 w-full border border-rule bg-surface px-4 py-3 text-[13.5px] leading-6 text-ink placeholder:text-ink-faint focus:border-accent focus:outline-none disabled:cursor-not-allowed disabled:opacity-60"
+            class="input-box mt-3"
             :disabled="submitting"
             placeholder="例如：做过一次跨部门的对账自动化，把每月对账时间从两天压到半天。"
           ></textarea>
@@ -319,28 +324,32 @@ onMounted(load);
       </section>
 
       <div class="mt-10 border-t border-rule pt-8">
-        <p v-if="invalidDrafts.length" class="error-note mb-5" role="alert">
-          有新增经历还没有填完整：需要公司、职位、开始与结束时间，并勾选确认。
-        </p>
-        <p v-if="submitError" class="error-note mb-5" role="alert">
-          <span class="block">{{ submitError.text }}</span>
-          <span v-if="submitError.code" class="mt-1 block text-[11.5px] opacity-80">
-            错误码：{{ submitError.code }}
-          </span>
+        <ErrorNote
+          v-if="invalidDrafts.length"
+          class="mb-5"
+          message="有新增经历还没有填完整：需要公司、职位、开始与结束时间，并勾选确认。"
+        />
+        <ErrorNote
+          v-if="submitError"
+          class="mb-5"
+          :message="submitError.text"
+          :code="submitError.code"
+        >
           <RouterLink
             v-if="submitError.code === 'stale'"
             :to="sessionPath"
-            class="mt-2 inline-block underline underline-offset-4"
+            class="btn-quiet"
           >
             返回重新分析
           </RouterLink>
-        </p>
+        </ErrorNote>
 
         <div class="flex flex-wrap items-center gap-x-5 gap-y-3">
           <button
             type="button"
             class="btn-primary"
             :disabled="!canSubmit"
+            :aria-busy="submitting"
             @click="submit"
           >
             {{ submitLabel }}
@@ -350,11 +359,7 @@ onMounted(load);
           </span>
         </div>
 
-        <p
-          v-if="submitting"
-          class="notice mt-5"
-          role="status"
-        >
+        <p v-if="submitting" class="notice mt-5" role="status">
           {{
             phase === "rewrite"
               ? "正在改写简历并生成终稿，模型调用可能需要几十秒，请不要关闭页面。"

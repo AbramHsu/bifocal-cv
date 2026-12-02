@@ -155,7 +155,8 @@ watch(
       <textarea
         v-model="draft"
         rows="3"
-        class="mt-2 w-full border border-rule bg-surface px-3.5 py-2.5 text-[13.5px] leading-6 text-ink focus:border-accent focus:outline-none disabled:cursor-not-allowed disabled:opacity-60"
+        class="input-box mt-2"
+        aria-label="编辑简历内容"
         :disabled="disabled"
       ></textarea>
       <div class="mt-3 flex flex-wrap items-center gap-x-5 gap-y-2">
@@ -244,7 +245,8 @@ watch(
                   <textarea
                     v-model="draft"
                     rows="3"
-                    class="w-full border border-rule bg-surface px-3 py-2 text-[13px] leading-6 text-ink focus:border-accent focus:outline-none disabled:cursor-not-allowed disabled:opacity-60"
+                    class="input-box"
+                    aria-label="编辑这条内容"
                     :disabled="disabled"
                   ></textarea>
                   <div class="mt-2 flex flex-wrap items-center gap-x-4 gap-y-2">
@@ -266,12 +268,13 @@ watch(
                 </div>
                 <div v-else class="flex items-start justify-between gap-3">
                   <p class="text-pretty text-[13.5px] leading-6 text-ink">
-                    <span class="mr-2 text-ink-faint">•</span>{{ bullet }}
+                    <span class="mr-2 text-ink-faint" aria-hidden="true">•</span>{{ bullet }}
                   </p>
                   <button
                     v-if="unsupportedClaimFor(bullet)"
                     type="button"
-                    class="shrink-0 text-[12px] text-danger underline decoration-danger/40 underline-offset-4 hover:decoration-danger disabled:cursor-not-allowed disabled:opacity-50"
+                    class="note-action shrink-0"
+                    :aria-label="`修改这条内容：${bullet}`"
                     :disabled="disabled"
                     @click="startEdit(bulletTarget('experience', index, bulletIndex))"
                   >
@@ -310,7 +313,8 @@ watch(
                   <textarea
                     v-model="draft"
                     rows="3"
-                    class="w-full border border-rule bg-surface px-3 py-2 text-[13px] leading-6 text-ink focus:border-accent focus:outline-none disabled:cursor-not-allowed disabled:opacity-60"
+                    class="input-box"
+                    aria-label="编辑这条内容"
                     :disabled="disabled"
                   ></textarea>
                   <div class="mt-2 flex flex-wrap items-center gap-x-4 gap-y-2">
@@ -332,12 +336,13 @@ watch(
                 </div>
                 <div v-else class="flex items-start justify-between gap-3">
                   <p class="text-pretty text-[13.5px] leading-6 text-ink">
-                    <span class="mr-2 text-ink-faint">•</span>{{ bullet }}
+                    <span class="mr-2 text-ink-faint" aria-hidden="true">•</span>{{ bullet }}
                   </p>
                   <button
                     v-if="unsupportedClaimFor(bullet)"
                     type="button"
-                    class="shrink-0 text-[12px] text-danger underline decoration-danger/40 underline-offset-4 hover:decoration-danger disabled:cursor-not-allowed disabled:opacity-50"
+                    class="note-action shrink-0"
+                    :aria-label="`修改这条内容：${bullet}`"
                     :disabled="disabled"
                     @click="startEdit(bulletTarget('projects', index, bulletIndex))"
                   >
@@ -395,7 +400,7 @@ watch(
               :key="`other-${index}`"
               class="text-[13.5px] leading-6 text-ink"
             >
-              <span class="mr-2 text-ink-faint">•</span>{{ item }}
+              <span class="mr-2 text-ink-faint" aria-hidden="true">•</span>{{ item }}
             </li>
           </ul>
         </div>

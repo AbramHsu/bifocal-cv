@@ -25,17 +25,22 @@ const strengthLabel = (strength: string): string =>
         class="px-1 py-6 sm:px-3"
       >
         <div class="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-2">
-          <h4 class="max-w-2xl text-pretty text-[14.5px] font-medium leading-7 text-ink">
+          <h3 class="max-w-2xl text-pretty text-[14.5px] font-medium leading-7 text-ink">
             {{ match.requirement }}
-          </h4>
+          </h3>
           <span
-            class="shrink-0 border px-2 py-0.5 text-[11.5px] leading-5"
+            class="inline-flex shrink-0 items-center gap-1.5 border px-2 py-0.5 text-[11.5px] leading-5"
             :class="
               match.strength === 'strong'
                 ? 'border-accent text-accent'
                 : 'border-rule-strong text-ink-soft'
             "
           >
+            <span
+              class="h-1.5 w-1.5 rounded-full"
+              :class="match.strength === 'strong' ? 'bg-accent' : 'bg-rule-strong'"
+              aria-hidden="true"
+            ></span>
             {{ strengthLabel(match.strength) }}
           </span>
         </div>

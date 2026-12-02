@@ -69,7 +69,7 @@ function choose(): void {
 </script>
 
 <template>
-  <div>
+  <div :aria-busy="busy">
     <div
       class="border border-dashed px-6 py-10 text-center transition-colors"
       :class="
@@ -89,15 +89,35 @@ function choose(): void {
         :disabled="busy"
         @change="onChange"
       />
-      <p class="font-display text-[17px] leading-snug text-ink">
+      <svg
+        class="mx-auto h-7 w-7 text-ink-faint"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="1.6"
+        aria-hidden="true"
+      >
+        <path
+          d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8l-5-5Z"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+        />
+        <path
+          d="M14 3v5h5M12 18v-6m-2.5 2.5L12 12l2.5 2.5"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+        />
+      </svg>
+      <p class="mt-3 font-display text-[17px] leading-snug text-ink">
         把简历拖到这里
       </p>
-      <p class="mt-2 text-[12.5px] leading-5 text-ink-faint">
+      <p id="upload-formats" class="mt-2 text-[12.5px] leading-5 text-ink-faint">
         支持 PDF / DOCX / TXT，单个文件不超过 10 MB
       </p>
       <button
         type="button"
         class="btn-quiet mt-4"
+        aria-describedby="upload-formats"
         :disabled="busy"
         @click="choose"
       >
@@ -106,6 +126,7 @@ function choose(): void {
       <p
         v-if="selectedName && !busy"
         class="mt-4 text-[12.5px] leading-5 text-ink-soft"
+        role="status"
       >
         已选择：{{ selectedName }}
       </p>

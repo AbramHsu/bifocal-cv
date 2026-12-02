@@ -1,11 +1,13 @@
 <script setup lang="ts">
-import { computed, onMounted, ref } from "vue";
+import { computed, nextTick, onMounted, ref } from "vue";
 import { RouterLink, useRouter } from "vue-router";
 
 import { ApiError, messageOf } from "../api/client";
 import type { JdAnalysis, SessionDetail, SessionStatus } from "../api/types";
 import ContextForm from "../components/ContextForm.vue";
+import ErrorNote from "../components/ErrorNote.vue";
 import JdEditor from "../components/JdEditor.vue";
+import LoadingState from "../components/LoadingState.vue";
 import ResumePreview from "../components/ResumePreview.vue";
 import StepNav from "../components/StepNav.vue";
 import UploadDropzone from "../components/UploadDropzone.vue";
@@ -42,6 +44,11 @@ const LATER_TITLES: Record<string, string> = {
   checked: "事实核对完成",
   prepped: "面试准备已生成",
 };
+
+const RESUME_TABS = [
+  { key: "file", label: "上传文件" },
+  { key: "paste", label: "粘贴文本" },
+] as const;
 
 const loadingDetail = ref(true);
 const loadError = ref<UiError | null>(null);
@@ -82,6 +89,7 @@ const contextSeed = computed(() => current.value?.context?.text ?? "");
 const canPasteFallback = computed(
   () => uploadError.value !== null && PASTE_FALLBACK_CODES.has(uploadError.value.code),
 );
+const busyUploading = computed(() => uploading.value || pasting.value);
 const reportPath = computed(
   () => `/sessions/${encodeURIComponent(props.id)}/report`,
 );
@@ -214,8 +222,33 @@ async function runAnalysis(text: string): Promise<void> {
   }
 }
 
+function selectTab(key: "file" | "paste"): void {
+  if (busyUploading.value) return;
+  tab.value = key;
+}
+
+function onTabKeydown(event: KeyboardEvent, key: "file" | "paste"): void {
+  const keys = ["ArrowLeft", "ArrowRight", "Home", "End"];
+  if (!keys.includes(event.key)) return;
+  event.preventDefault();
+  const index = RESUME_TABS.findIndex((item) => item.key === key);
+  let next = index;
+  if (event.key === "ArrowLeft") next = (index + RESUME_TABS.length - 1) % RESUME_TABS.length;
+  if (event.key === "ArrowRight") next = (index + 1) % RESUME_TABS.length;
+  if (event.key === "Home") next = 0;
+  if (event.key === "End") next = RESUME_TABS.length - 1;
+  const target = RESUME_TABS[next];
+  selectTab(target.key);
+  void nextTick(() => {
+    document.getElementById(`resume-tab-${target.key}`)?.focus();
+  });
+}
+
 function usePasteTab(): void {
   tab.value = "paste";
+  void nextTick(() => {
+    document.getElementById("resume-text")?.focus();
+  });
 }
 </script>
 
@@ -223,31 +256,28 @@ function usePasteTab(): void {
   <section>
     <header class="flex flex-wrap items-end justify-between gap-4">
       <div>
-        <p class="text-[12.5px] tabular-nums text-ink-faint">会话 {{ id }}</p>
+        <p class="eyebrow">分析流程</p>
         <h1 class="page-title mt-2">{{ current ? title : "分析详情" }}</h1>
       </div>
       <RouterLink to="/" class="btn-quiet">返回分析记录</RouterLink>
     </header>
 
-    <p
+    <LoadingState
       v-if="loadingDetail"
-      class="mt-10 text-[13.5px] text-ink-faint"
-      role="status"
-    >
-      正在读取这次分析…
-    </p>
+      label="正在读取这次分析…"
+      :lines="3"
+    />
 
-    <div v-else-if="loadError" class="mt-8">
-      <p class="error-note" role="alert">
-        <span class="block">{{ loadError.text }}</span>
-        <span v-if="loadError.code" class="mt-1 block text-[11.5px] opacity-80">
-          错误码：{{ loadError.code }}
-        </span>
-      </p>
-      <p class="mt-5">
-        <RouterLink to="/" class="btn-quiet">返回分析记录</RouterLink>
-      </p>
-    </div>
+    <ErrorNote
+      v-else-if="loadError"
+      class="mt-8"
+      :message="loadError.text"
+      :code="loadError.code"
+      retry-label="重试"
+      @retry="load"
+    >
+      <RouterLink to="/" class="btn-quiet">返回分析记录</RouterLink>
+    </ErrorNote>
 
     <template v-else-if="current">
       <StepNav :status="status" class="mt-8" />
@@ -276,79 +306,96 @@ function usePasteTab(): void {
           }}。需要更换简历，可以在下面重新上传或粘贴文本。
         </p>
 
-        <div class="mt-6 flex gap-6 border-b border-rule text-[13.5px]">
+        <div
+          role="tablist"
+          aria-label="简历导入方式"
+          class="mt-6 flex gap-6 border-b border-rule text-[13.5px]"
+        >
           <button
+            v-for="item in RESUME_TABS"
+            :id="`resume-tab-${item.key}`"
+            :key="item.key"
             type="button"
-            class="-mb-px border-b-2 pb-3 transition-colors"
+            role="tab"
+            class="-mb-px min-h-[44px] border-b-2 pb-3 transition-colors"
             :class="
-              tab === 'file'
+              tab === item.key
                 ? 'border-accent text-ink'
                 : 'border-transparent text-ink-soft hover:text-ink'
             "
-            :disabled="uploading || pasting"
-            @click="tab = 'file'"
+            :aria-selected="tab === item.key"
+            :aria-controls="`resume-panel-${item.key}`"
+            :tabindex="tab === item.key ? 0 : -1"
+            :disabled="busyUploading"
+            @click="selectTab(item.key)"
+            @keydown="onTabKeydown($event, item.key)"
           >
-            上传文件
-          </button>
-          <button
-            type="button"
-            class="-mb-px border-b-2 pb-3 transition-colors"
-            :class="
-              tab === 'paste'
-                ? 'border-accent text-ink'
-                : 'border-transparent text-ink-soft hover:text-ink'
-            "
-            :disabled="uploading || pasting"
-            @click="tab = 'paste'"
-          >
-            粘贴文本
+            {{ item.label }}
           </button>
         </div>
 
-        <div v-if="tab === 'file'" class="mt-6">
-          <UploadDropzone :busy="uploading" @file="onFile" />
+        <div
+          v-show="tab === 'file'"
+          id="resume-panel-file"
+          role="tabpanel"
+          aria-labelledby="resume-tab-file"
+          class="mt-6"
+        >
+          <UploadDropzone :busy="busyUploading" @file="onFile" />
         </div>
-        <div v-else class="mt-6">
+        <div
+          v-show="tab === 'paste'"
+          id="resume-panel-paste"
+          role="tabpanel"
+          aria-labelledby="resume-tab-paste"
+          class="mt-6"
+        >
           <label for="resume-text" class="label">简历文本</label>
           <textarea
             id="resume-text"
             v-model="pasteText"
             rows="10"
-            class="mt-2 w-full border border-rule bg-surface px-4 py-3 text-[13.5px] leading-6 text-ink placeholder:text-ink-faint focus:border-accent focus:outline-none"
-            :disabled="uploading || pasting"
+            class="input-box mt-2"
+            aria-describedby="resume-paste-hint"
+            :disabled="busyUploading"
             placeholder="把简历全文粘贴到这里，保留原有的分段和项目符号。"
           ></textarea>
           <div class="mt-4 flex flex-wrap items-center gap-x-5 gap-y-3">
             <button
               type="button"
               class="btn-primary"
-              :disabled="uploading || pasting || !pasteText.trim()"
+              :disabled="busyUploading || !pasteText.trim()"
+              :aria-busy="pasting"
               @click="submitPaste"
             >
               {{ pasting ? "正在解析…" : "解析简历" }}
             </button>
-            <span class="text-[12.5px] leading-5 text-ink-faint">
+            <span
+              id="resume-paste-hint"
+              class="text-[12.5px] leading-5 text-ink-faint"
+            >
               解析使用你配置的模型，通常需要十几秒。
             </span>
           </div>
         </div>
 
-        <p v-if="uploadError" class="error-note mt-6" role="alert">
-          <span class="block">{{ uploadError.text }}</span>
-          <span v-if="uploadError.code" class="mt-1 block text-[11.5px] opacity-80">
-            错误码：{{ uploadError.code }}
-          </span>
+        <ErrorNote
+          v-if="uploadError"
+          class="mt-6"
+          :message="uploadError.text"
+          :code="uploadError.code"
+        >
           <button
             v-if="canPasteFallback"
             type="button"
-            class="mt-2 underline underline-offset-4"
+            class="note-action"
             @click="usePasteTab"
           >
             改用「粘贴文本」
           </button>
-        </p>
+        </ErrorNote>
 
-        <p v-if="uploading || pasting" class="notice mt-6" role="status">
+        <p v-if="busyUploading" class="notice mt-6" role="status">
           正在解析简历，模型调用可能需要十几秒，请不要关闭页面。
         </p>
 
@@ -385,7 +432,7 @@ function usePasteTab(): void {
             id="jd-text"
             v-model="jdText"
             rows="9"
-            class="mt-2 w-full border border-rule bg-surface px-4 py-3 text-[13.5px] leading-6 text-ink placeholder:text-ink-faint focus:border-accent focus:outline-none"
+            class="input-box mt-2"
             :disabled="analyzingJd"
             placeholder="把岗位描述的原文粘贴到这里，包含职责、要求、加分项等。"
           ></textarea>
@@ -394,6 +441,7 @@ function usePasteTab(): void {
               type="button"
               class="btn-primary"
               :disabled="analyzingJd || !jdText.trim()"
+              :aria-busy="analyzingJd"
               @click="submitJd"
             >
               {{ analyzingJd ? "正在解析 JD…" : "解析岗位 JD" }}
@@ -406,12 +454,12 @@ function usePasteTab(): void {
           <p v-if="analyzingJd" class="notice mt-4" role="status">
             正在调用模型拆解岗位要求，通常需要十几秒。
           </p>
-          <p v-if="jdRawError" class="error-note mt-4" role="alert">
-            <span class="block">{{ jdRawError.text }}</span>
-            <span v-if="jdRawError.code" class="mt-1 block text-[11.5px] opacity-80">
-              错误码：{{ jdRawError.code }}
-            </span>
-          </p>
+          <ErrorNote
+            v-if="jdRawError"
+            class="mt-4"
+            :message="jdRawError.text"
+            :code="jdRawError.code"
+          />
         </div>
       </div>
 
@@ -434,16 +482,18 @@ function usePasteTab(): void {
           :busy="savingJd"
           @save="saveJd"
         />
-        <p v-else class="error-note mt-6" role="alert">
-          没有读取到这个会话的岗位分析结果，请刷新页面后重试。
-        </p>
+        <ErrorNote
+          v-else
+          class="mt-6"
+          message="没有读取到这个会话的岗位分析结果，请刷新页面后重试。"
+        />
 
-        <p v-if="jdSaveError" class="error-note mt-5" role="alert">
-          <span class="block">{{ jdSaveError.text }}</span>
-          <span v-if="jdSaveError.code" class="mt-1 block text-[11.5px] opacity-80">
-            错误码：{{ jdSaveError.code }}
-          </span>
-        </p>
+        <ErrorNote
+          v-if="jdSaveError"
+          class="mt-5"
+          :message="jdSaveError.text"
+          :code="jdSaveError.code"
+        />
 
         <p v-if="jdSavedNotice && showContext" class="notice mt-5" role="status">
           岗位要求已保存。补充下面的信息后，就可以开始分析。
@@ -457,12 +507,12 @@ function usePasteTab(): void {
           <div class="mt-4">
             <ContextForm :text="contextSeed" :busy="analyzing" @save="runAnalysis" />
           </div>
-          <p v-if="analysisError" class="error-note mt-5" role="alert">
-            <span class="block">{{ analysisError.text }}</span>
-            <span v-if="analysisError.code" class="mt-1 block text-[11.5px] opacity-80">
-              错误码：{{ analysisError.code }}
-            </span>
-          </p>
+          <ErrorNote
+            v-if="analysisError"
+            class="mt-5"
+            :message="analysisError.text"
+            :code="analysisError.code"
+          />
           <p v-if="analyzing" class="notice mt-5" role="status">
             正在分析：解析岗位要求 → 匹配简历 → 生成缺口。模型调用可能需要几十秒，请不要关闭页面。
           </p>
@@ -478,31 +528,38 @@ function usePasteTab(): void {
         <div class="mt-4">
           <ContextForm :text="contextSeed" :busy="analyzing" @save="runAnalysis" />
         </div>
-        <p v-if="analysisError" class="error-note mt-5" role="alert">
-          <span class="block">{{ analysisError.text }}</span>
-          <span v-if="analysisError.code" class="mt-1 block text-[11.5px] opacity-80">
-            错误码：{{ analysisError.code }}
-          </span>
-        </p>
+        <ErrorNote
+          v-if="analysisError"
+          class="mt-5"
+          :message="analysisError.text"
+          :code="analysisError.code"
+        />
         <p v-if="analyzing" class="notice mt-5" role="status">
           正在分析：解析岗位要求 → 匹配简历 → 生成缺口。模型调用可能需要几十秒，请不要关闭页面。
         </p>
       </div>
 
-      <!-- ④ 之后由 Task 18 / 19 接管的页面 -->
       <div v-else class="mt-10 border-y border-rule px-6 py-12 text-center">
         <p class="text-[12.5px] text-ink-faint">{{ laterTitle }}</p>
         <h2 class="mt-3 font-display text-xl leading-snug text-ink">
-          分析报告在下一步
+          这一步已经完成
         </h2>
         <p
           class="mx-auto mt-3 max-w-md text-pretty text-[13.5px] leading-7 text-ink-soft"
         >
-          报告与后续的补充、终稿界面将在接下来的任务中接入。现在可以先打开报告路径。
+          打开报告查看匹配与缺口，继续补充，或直接查看终稿。
         </p>
-        <RouterLink :to="reportPath" class="btn-primary mt-7">
-          打开分析报告
-        </RouterLink>
+        <div class="mt-7 flex flex-wrap items-center justify-center gap-x-5 gap-y-3">
+          <RouterLink :to="reportPath" class="btn-primary">打开分析报告</RouterLink>
+          <RouterLink :to="finalPath" class="btn-quiet">查看终稿</RouterLink>
+          <RouterLink
+            v-if="status === 'prepped'"
+            :to="interviewPath"
+            class="btn-quiet"
+          >
+            面试准备
+          </RouterLink>
+        </div>
       </div>
     </template>
   </section>

@@ -170,6 +170,7 @@ function submit(): void {
           <button
             type="button"
             class="btn-quiet text-[12.5px]"
+            :aria-label="`把第 ${index + 1} 条必备要求改为加分项`"
             @click="moveToNice(item, index)"
           >
             改为加分项
@@ -177,6 +178,7 @@ function submit(): void {
           <button
             type="button"
             class="btn-danger text-[12.5px]"
+            :aria-label="`删除第 ${index + 1} 条必备要求`"
             @click="removeAt(draft.must_have, index)"
           >
             删除
@@ -225,6 +227,7 @@ function submit(): void {
           <button
             type="button"
             class="btn-quiet text-[12.5px]"
+            :aria-label="`把第 ${index + 1} 条加分项改为必备要求`"
             @click="moveToMust(item, index)"
           >
             改为必备
@@ -232,6 +235,7 @@ function submit(): void {
           <button
             type="button"
             class="btn-danger text-[12.5px]"
+            :aria-label="`删除第 ${index + 1} 条加分项`"
             @click="removeAt(draft.nice_to_have, index)"
           >
             删除
@@ -273,6 +277,7 @@ function submit(): void {
           <button
             type="button"
             class="btn-danger text-[12.5px]"
+            :aria-label="`删除第 ${index + 1} 条硬约束`"
             @click="removeAt(draft.hard_constraints, index)"
           >
             删除

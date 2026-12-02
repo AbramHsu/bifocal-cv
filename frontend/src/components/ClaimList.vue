@@ -3,7 +3,10 @@ import { computed, ref } from "vue";
 
 import type { FactCheckClaim, FactCheckStatus } from "../api/types";
 
-const props = defineProps<{ claims: FactCheckClaim[] }>();
+const props = withDefaults(
+  defineProps<{ claims: FactCheckClaim[]; busy?: boolean }>(),
+  { busy: false },
+);
 
 const emit = defineEmits<{
   // Both unsupported-claim actions stay on one event so the parent owns every
@@ -71,9 +74,20 @@ function onAcknowledge(event: Event): void {
     <div v-else class="space-y-8">
       <section v-for="group in groups" :key="group.status">
         <div class="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 border-b border-rule pb-2">
-          <h3 class="text-[13.5px] font-medium text-ink">
+          <h3 class="flex items-center gap-2 text-[13.5px] font-medium text-ink">
+            <span
+              class="h-1.5 w-1.5 rounded-full"
+              :class="
+                group.status === 'supported'
+                  ? 'bg-accent'
+                  : group.status === 'derived'
+                    ? 'bg-ink-soft'
+                    : 'bg-danger'
+              "
+              aria-hidden="true"
+            ></span>
             {{ group.label }}
-            <span class="ml-1 tabular-nums text-ink-faint">（{{ group.items.length }}）</span>
+            <span class="tabular-nums text-ink-faint">（{{ group.items.length }}）</span>
           </h3>
           <span class="text-[12px] text-ink-faint">{{ group.hint }}</span>
         </div>
@@ -117,6 +131,8 @@ function onAcknowledge(event: Event): void {
               <button
                 type="button"
                 class="btn-quiet"
+                :aria-label="`修改：${claim.claim}`"
+                :disabled="busy"
                 @click="emit('edit', claim, 'modify')"
               >
                 修改
@@ -124,6 +140,8 @@ function onAcknowledge(event: Event): void {
               <button
                 type="button"
                 class="btn-danger"
+                :aria-label="`删除：${claim.claim}`"
+                :disabled="busy"
                 @click="emit('edit', claim, 'delete')"
               >
                 删除
@@ -145,10 +163,12 @@ function onAcknowledge(event: Event): void {
         <input
           :checked="acknowledged"
           type="checkbox"
-          class="mt-1.5 accent-accent"
+          class="mt-1.5 accent-accent disabled:cursor-not-allowed disabled:opacity-60"
+          aria-describedby="claim-ack-explanation"
+          :disabled="busy"
           @change="onAcknowledge"
         />
-        <span>我知道这些内容没有出处</span>
+        <span id="claim-ack-explanation">我知道这些内容没有出处</span>
       </label>
     </div>
   </div>
