@@ -1,7 +1,8 @@
-from fastapi import Depends, HTTPException, Request
+from fastapi import Depends, Request
 from sqlalchemy.orm import Session
 
 from app.core.db import get_db
+from app.core.errors import AppError
 from app.core.llm import LLMClient
 from app.services.llm_config import resolve_llm_config
 from app.services.session_store import get_session
@@ -12,7 +13,7 @@ def get_session_or_404(session_id: str, db: Session = Depends(get_db)):
     try:
         return get_session(db, session_id)
     except LookupError:
-        raise HTTPException(404, {"error": {"code": "not_found", "message": "会话不存在"}})
+        raise AppError(code="not_found", message="会话不存在", status=404)
 
 
 def get_llm(request: Request, db: Session = Depends(get_db)) -> LLMClient:

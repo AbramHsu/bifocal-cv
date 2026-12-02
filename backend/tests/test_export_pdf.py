@@ -7,6 +7,8 @@ the HTML preview test always runs.
 """
 
 import importlib.util
+import sys
+import types
 
 import fitz
 import pytest
@@ -173,5 +175,25 @@ def test_pdf_unavailable_is_reported_as_503(client, app, monkeypatch):
     monkeypatch.setattr("app.api.export.render_pdf", _unavailable)
     sid = _checked_session(client, app)
     response = client.get(f"/api/sessions/{sid}/export?format=pdf")
+    assert response.status_code == 503
+    assert response.json()["error"]["code"] == "pdf_unavailable"
+
+
+def test_pdf_native_render_failure_is_reported_as_503(client, app, monkeypatch):
+    # WeasyPrint can import cleanly and still fail at render time; even when
+    # the real module is unavailable, the route must surface the same 503.
+    class _BrokenHTML:
+        def __init__(self, *args, **kwargs):
+            pass
+
+        def write_pdf(self, *args, **kwargs):
+            raise RuntimeError("native rendering failed")
+
+    fake_weasyprint = types.SimpleNamespace(HTML=_BrokenHTML)
+    monkeypatch.setitem(sys.modules, "weasyprint", fake_weasyprint)
+
+    sid = _checked_session(client, app)
+    response = client.get(f"/api/sessions/{sid}/export?format=pdf")
+
     assert response.status_code == 503
     assert response.json()["error"]["code"] == "pdf_unavailable"

@@ -1,8 +1,11 @@
+import re
 from dataclasses import dataclass
 from hashlib import sha256
 from pathlib import Path
 
 TEMPLATE_DIR = Path(__file__).resolve().parent.parent / "prompts"
+
+_PLACEHOLDER = re.compile(r"\{\{(\w+)\}\}")
 
 REQUIRED_VARS: dict[str, frozenset[str]] = {
     "_constitution": frozenset({"role", "output_language"}),
@@ -27,13 +30,14 @@ class Prompt:
     text: str
 
     def render(self, **vars: object) -> str:
-        out = self.text
-        for key, value in vars.items():
-            out = out.replace("{{" + key + "}}", str(value))
-        if "{{" in out:
-            missing = sorted({part.split("}}")[0] for part in out.split("{{")[1:]})
+        # Declared placeholders are discovered in the TEMPLATE only. Values are
+        # substituted in a single pass, so literal ``{{...}}`` inside untrusted
+        # data (a resume, a JD) can never be mistaken for a placeholder.
+        declared = set(_PLACEHOLDER.findall(self.text))
+        missing = sorted(declared - vars.keys())
+        if missing:
             raise KeyError(f"prompt {self.name!r} missing variables: {missing}")
-        return out
+        return _PLACEHOLDER.sub(lambda match: str(vars[match.group(1)]), self.text)
 
 
 def get_prompt(name: str) -> Prompt:

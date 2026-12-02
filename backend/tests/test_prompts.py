@@ -14,6 +14,25 @@ def test_missing_variable_raises():
         get_prompt("match").render()
 
 
+def test_declared_missing_variable_raises():
+    with pytest.raises(KeyError):
+        get_prompt("match").render(
+            resume_json="{}", jd_json="{}", extra_context=""
+        )
+
+
+def test_literal_braces_inside_value_are_not_substituted():
+    prompt = get_prompt("match")
+    out = prompt.render(
+        resume_json='{"summary": "literal {{jd_json}} stays"}',
+        jd_json='{"title": "后端"}',
+        extra_context="",
+        output_language="中文",
+    )
+    assert "literal {{jd_json}} stays" in out
+    assert '{"title": "后端"}' in out
+
+
 def test_every_placeholder_is_declared():
     for name in list_prompts():
         assert _placeholders(get_prompt(name).text) == set(REQUIRED_VARS[name])

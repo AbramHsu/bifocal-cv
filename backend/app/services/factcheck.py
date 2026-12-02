@@ -62,10 +62,15 @@ class ExportBlocked(AppError):
         "unsupported_claims": UNSUPPORTED_CLAIMS,
     }
 
-    def __init__(self, code: str, issues: list | None = None) -> None:
+    def __init__(
+        self,
+        code: str,
+        issues: list | None = None,
+        message: str | None = None,
+    ) -> None:
         super().__init__(
             code=code,
-            message=self._MESSAGES.get(code, FACT_CHECK_REQUIRED),
+            message=message or self._MESSAGES.get(code, FACT_CHECK_REQUIRED),
             status=409,
             issues=issues,
         )
@@ -389,6 +394,27 @@ def ensure_exportable(db: Session, session: SessionRecord) -> FactCheckRecord:
     record = _latest_fact_check(db, session)
     if record is None:
         raise ExportBlocked("fact_check_required")
+
+    # A fact check pins the optimized version it examined. If a newer version
+    # exists for the current revision, the stored result is stale and export
+    # must be blocked until the new text is checked.
+    latest = (
+        db.query(OptimizedResumeRecord)
+        .filter(
+            OptimizedResumeRecord.session_id == session.id,
+            OptimizedResumeRecord.input_revision == session.input_revision,
+        )
+        .order_by(
+            OptimizedResumeRecord.version.desc(),
+            OptimizedResumeRecord.created_at.desc(),
+            OptimizedResumeRecord.id.desc(),
+        )
+        .first()
+    )
+    if latest is not None and record.optimized_version != latest.version:
+        raise ExportBlocked(
+            "fact_check_required", message="事实核对结果已过期，请重新核对"
+        )
 
     payload = record.json or {}
     summary = payload.get("summary") or {}

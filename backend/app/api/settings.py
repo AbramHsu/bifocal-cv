@@ -4,7 +4,7 @@ from sqlalchemy.orm import Session
 
 from app.api.deps import get_llm
 from app.core.db import get_db
-from app.core.llm import LLMClient, LLMConfig
+from app.core.llm import LLMClient, LLMConfig, LLMError
 from app.models.entities import LlmConfigRecord
 from app.services.llm_config import resolve_llm_config
 
@@ -53,7 +53,23 @@ def update_llm_settings(
     return _serialize(resolve_llm_config(db, request.app.state.settings))
 
 
+def _short_reason(exc: Exception) -> str:
+    text = str(exc).strip()
+    reason = text.splitlines()[0][:200] if text else exc.__class__.__name__
+    return reason or "未知错误"
+
+
 @router.post("/llm/test")
 def test_llm_connection(llm: LLMClient = Depends(get_llm)) -> dict:
-    model, latency_ms = llm.test_connection()
+    try:
+        model, latency_ms = llm.test_connection()
+    except LLMError:
+        raise
+    except Exception as exc:
+        # Raw client/network errors must use the same error envelope as the
+        # rest of the app, with an actionable message for the settings page.
+        raise LLMError(
+            "llm_request_failed",
+            f"连接模型失败：{_short_reason(exc)}，请检查 base URL / key / 网络",
+        ) from exc
     return {"ok": True, "model": model, "latency_ms": int(latency_ms)}

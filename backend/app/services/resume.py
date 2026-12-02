@@ -9,6 +9,8 @@ fact-checking depend on it.
 
 from __future__ import annotations
 
+from pathlib import Path
+
 from fastapi import UploadFile
 from sqlalchemy.orm import Session
 
@@ -60,7 +62,14 @@ def _store(
     resume: ResumeJSON,
 ) -> ResumeFileRecord:
     # One resume per session: drop the previous row so session_detail always
-    # shows the latest input.
+    # shows the latest input. Capture its storage path first so the replaced
+    # upload is removed from disk, not just from the database.
+    previous_paths = [
+        storage_path
+        for (storage_path,) in db.query(ResumeFileRecord.storage_path)
+        .filter(ResumeFileRecord.session_id == session.id)
+        .all()
+    ]
     db.query(ResumeFileRecord).filter(
         ResumeFileRecord.session_id == session.id
     ).delete(synchronize_session=False)
@@ -80,7 +89,20 @@ def _store(
     invalidate_downstream(db, session)
     db.commit()
     db.refresh(record)
+    _remove_replaced_files(previous_paths, keep=storage_path)
     return record
+
+
+def _remove_replaced_files(paths: list[str], *, keep: str) -> None:
+    """Best-effort cleanup of uploads replaced by a newer resume."""
+    for old_path in paths:
+        if not old_path or old_path == keep:
+            continue
+        try:
+            Path(old_path).unlink(missing_ok=True)
+        except OSError:
+            # Cleanup must never turn a successful upload into an error.
+            pass
 
 
 def save_resume_upload(
@@ -104,7 +126,12 @@ def save_resume_upload(
         path.unlink(missing_ok=True)
         raise _extract_error(exc) from exc
 
-    resume = parse_resume(text, llm, session_id=session.id)
+    try:
+        resume = parse_resume(text, llm, session_id=session.id)
+    except Exception:
+        # Parsing failed after the upload hit disk: never leave an orphan.
+        path.unlink(missing_ok=True)
+        raise
     return _store(
         db,
         session,

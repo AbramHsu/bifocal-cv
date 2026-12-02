@@ -21,7 +21,8 @@ def render_pdf(resume: dict, out_path: Path) -> None:
     """Render ``resume`` as an A4 PDF at ``out_path``.
 
     Raises :class:`AppError` with status 503 when WeasyPrint or its native
-    libraries are unavailable; never silently substitutes another format.
+    libraries are unavailable, and for any failure while rendering the PDF;
+    never silently substitutes another format.
     """
     html = render_resume_html(resume)
     try:
@@ -32,4 +33,19 @@ def render_pdf(resume: dict, out_path: Path) -> None:
             message=PDF_UNAVAILABLE_MESSAGE,
             status=503,
         ) from None
-    weasyprint.HTML(string=html).write_pdf(str(out_path))
+    try:
+        weasyprint.HTML(string=html).write_pdf(str(out_path))
+    except Exception as exc:
+        # Native rendering can fail at runtime even when the import worked
+        # (missing font config, GTK issue, unwritable path). Every such
+        # failure is the same actionable 503, never a bare 500.
+        try:
+            out_path.unlink(missing_ok=True)
+        except OSError:
+            # A locked partial file must not mask the real failure.
+            pass
+        raise AppError(
+            code=PDF_UNAVAILABLE_CODE,
+            message=PDF_UNAVAILABLE_MESSAGE,
+            status=503,
+        ) from exc

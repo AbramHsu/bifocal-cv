@@ -1,9 +1,9 @@
 """Fact check, one repair pass, acknowledgment, and the server-side export gate."""
 
 from app.api.deps import get_llm
-from app.models.entities import SupplementRecord
+from app.models.entities import OptimizedResumeRecord, SupplementRecord
 from tests.fake_llm import FakeLLM
-from tests.helpers import _rewritten_with_unsupported
+from tests.helpers import _checked_session, _rewritten_with_unsupported
 
 
 def test_deterministic_issue_blocks_export(client, app):
@@ -63,3 +63,28 @@ def test_unconfirmed_supplement_does_not_count_as_evidence(client, app, db_sessi
     response = client.get(f"/api/sessions/{sid}/export?format=docx")
     assert response.status_code == 409
     assert response.json()["error"]["code"] == "unsupported_claims"
+
+
+def test_export_blocked_when_fact_check_is_stale(client, app):
+    sid = _checked_session(client, app)
+    # A newer optimized version for the same revision has not been checked,
+    # so the stored fact check no longer describes the exportable text.
+    db = app.state.db.session()
+    db.add(
+        OptimizedResumeRecord(
+            session_id=sid,
+            input_revision=0,
+            version=2,
+            json={"resume": {}, "change_log": [], "notes": []},
+            change_log=[],
+        )
+    )
+    db.commit()
+    db.close()
+
+    response = client.get(f"/api/sessions/{sid}/export?format=docx")
+
+    assert response.status_code == 409
+    body = response.json()["error"]
+    assert body["code"] == "fact_check_required"
+    assert "过期" in body["message"]
