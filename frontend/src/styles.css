@@ -1,0 +1,82 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  html {
+    @apply bg-paper font-body text-ink antialiased;
+  }
+
+  body {
+    @apply min-h-screen text-[15px] leading-relaxed;
+  }
+
+  ::selection {
+    @apply bg-accent text-paper;
+  }
+
+  :focus-visible {
+    outline: 2px solid theme("colors.accent.DEFAULT");
+    outline-offset: 3px;
+  }
+
+  dialog::backdrop {
+    background: rgba(17, 24, 39, 0.32);
+  }
+}
+
+@layer components {
+  .page-title {
+    @apply font-display text-[1.9rem] leading-[1.25] tracking-tight text-ink sm:text-[2.2rem];
+  }
+
+  .nav-link {
+    @apply text-ink-soft transition-colors hover:text-ink;
+  }
+
+  .nav-link.router-link-exact-active {
+    @apply text-ink underline decoration-accent decoration-2 underline-offset-[6px];
+  }
+
+  .btn-primary {
+    @apply inline-flex items-center justify-center gap-1.5 bg-ink px-4 py-2.5 text-[13.5px] font-medium text-paper transition-colors hover:bg-accent disabled:cursor-not-allowed disabled:opacity-50;
+  }
+
+  .btn-quiet {
+    @apply text-[13.5px] text-ink-soft underline decoration-rule underline-offset-4 transition-colors hover:text-ink hover:decoration-accent disabled:cursor-not-allowed disabled:opacity-50;
+  }
+
+  .btn-danger {
+    @apply text-[13.5px] text-ink-soft underline decoration-transparent underline-offset-4 transition-colors hover:text-danger hover:decoration-danger;
+  }
+
+  .field {
+    @apply w-full border-b border-rule bg-transparent px-0 py-2.5 text-[15px] text-ink placeholder:text-ink-faint focus:border-accent focus:outline-none;
+  }
+
+  .label {
+    @apply text-[13px] font-medium text-ink-soft;
+  }
+
+  .hint {
+    @apply mt-2 text-[12.5px] leading-5 text-ink-faint;
+  }
+
+  .error-note {
+    @apply border-l-2 border-danger bg-danger-soft px-4 py-3 text-[13px] leading-6 text-danger;
+  }
+
+  .notice {
+    @apply border-l-2 border-accent bg-accent-soft px-4 py-3 text-[13px] leading-6 text-ink;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  ::before,
+  ::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
