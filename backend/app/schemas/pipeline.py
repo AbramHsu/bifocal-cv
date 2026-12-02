@@ -1,0 +1,140 @@
+"""Schemas for the supplement -> rewrite -> inline-edit pipeline.
+
+``OptimizedResume`` is the shape the rewrite stage returns and the shape the
+user edits field by field afterwards. :func:`normalize_optimized` coerces
+arbitrary LLM output into it without raising: the resume is normalized by
+:func:`app.schemas.resume.normalize_resume`, change-log entries with unknown
+types fall back to ``rewrite``, and junk entries are dropped.
+
+The supplement schemas carry the truth gate: a brand-new experience is only
+accepted when the user supplied its company/title/start/end *and* explicitly
+confirmed it as true. The gate lives in the Pydantic model so it applies at the
+API boundary, before any service touches the session.
+"""
+
+from __future__ import annotations
+
+from typing import Literal
+
+from pydantic import BaseModel, ConfigDict, Field, model_validator
+
+from app.schemas.resume import ResumeJSON, normalize_resume
+
+CHANGE_TYPES = frozenset({"rewrite", "reorder", "keyword", "trim", "add_from_user"})
+
+
+class _Model(BaseModel):
+    model_config = ConfigDict(extra="ignore")
+
+
+class NewExperience(_Model):
+    company: str = ""
+    title: str = ""
+    start: str = ""
+    end: str = ""
+    bullets: list[str] = Field(default_factory=list)
+
+
+class SupplementTarget(_Model):
+    type: Literal["existing", "new_experience", "project", "skill"] = "existing"
+    ref: str | None = None
+    new_experience: NewExperience | None = None
+
+
+class SupplementIn(_Model):
+    gap_id: str = ""
+    answer: str = Field(min_length=1)
+    source: str = "user"
+    target: SupplementTarget = Field(default_factory=SupplementTarget)
+    confirmed_true: bool = False
+
+    @model_validator(mode="after")
+    def _require_confirmed_new_experience(self) -> SupplementIn:
+        if self.target.type != "new_experience":
+            return self
+        experience = self.target.new_experience
+        required = (
+            experience.company.strip() if experience is not None else "",
+            experience.title.strip() if experience is not None else "",
+            experience.start.strip() if experience is not None else "",
+            experience.end.strip() if experience is not None else "",
+        )
+        if not all(required):
+            raise ValueError(
+                "新增经历必须由用户填写公司、职位、开始时间与结束时间"
+            )
+        if self.confirmed_true is not True:
+            raise ValueError("新增经历必须由用户确认为真实")
+        return self
+
+
+class SupplementsPayload(_Model):
+    items: list[SupplementIn] = Field(default_factory=list)
+
+
+class ChangeLogItem(_Model):
+    section: str = ""
+    before: str = ""
+    after: str = ""
+    reason: str = ""
+    type: str = "rewrite"
+
+
+class OptimizedResume(_Model):
+    resume: ResumeJSON = Field(default_factory=ResumeJSON)
+    change_log: list[ChangeLogItem] = Field(default_factory=list)
+    notes: list[str] = Field(default_factory=list)
+
+
+class OptimizedPatch(_Model):
+    path: list[str | int] = Field(min_length=1)
+    value: str | None = None
+
+
+def _mapping(value: object) -> dict:
+    return value if isinstance(value, dict) else {}
+
+
+def _text(value: object) -> str:
+    return value if isinstance(value, str) else ""
+
+
+def _text_list(value: object) -> list[str]:
+    if not isinstance(value, list):
+        return []
+    return [item for item in value if isinstance(item, str)]
+
+
+def _change_type(value: object) -> str:
+    if isinstance(value, str) and value.strip().lower() in CHANGE_TYPES:
+        return value.strip().lower()
+    return "rewrite"
+
+
+def _change_log(value: object) -> list[ChangeLogItem]:
+    if not isinstance(value, list):
+        return []
+    items: list[ChangeLogItem] = []
+    for entry in value:
+        if not isinstance(entry, dict):
+            continue
+        items.append(
+            ChangeLogItem(
+                section=_text(entry.get("section")),
+                before=_text(entry.get("before")),
+                after=_text(entry.get("after")),
+                reason=_text(entry.get("reason")),
+                type=_change_type(entry.get("type")),
+            )
+        )
+    return items
+
+
+def normalize_optimized(data: dict | None) -> OptimizedResume:
+    """Coerce arbitrary rewrite output into a well-formed :class:`OptimizedResume`."""
+    raw = _mapping(data)
+    return OptimizedResume(
+        resume=normalize_resume(raw.get("resume")),
+        change_log=_change_log(raw.get("change_log")),
+        notes=_text_list(raw.get("notes")),
+    )

@@ -4,7 +4,7 @@ from fastapi.responses import JSONResponse
 from app.core.config import Settings, get_settings
 from app.core.db import Database
 from app.core.errors import AppError
-from app.api import analyze, health, jd, resume, sessions
+from app.api import analyze, health, jd, resume, rewrite, sessions
 from app.api import settings as settings_api
 
 
@@ -29,6 +29,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(resume.router)
     app.include_router(jd.router)
     app.include_router(analyze.router)
+    app.include_router(rewrite.router)
     app.include_router(settings_api.router)
     return app
 
