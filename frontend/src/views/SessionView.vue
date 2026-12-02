@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from "vue";
-import { RouterLink } from "vue-router";
+import { RouterLink, useRouter } from "vue-router";
 
 import { ApiError, messageOf } from "../api/client";
 import type { JdAnalysis, SessionDetail, SessionStatus } from "../api/types";
@@ -17,6 +17,7 @@ interface UiError {
 
 const props = defineProps<{ id: string }>();
 const store = useSessionStore();
+const router = useRouter();
 
 // Errors that mean "this file could not be turned into text"; the paste tab is
 // the documented fallback for them.
@@ -92,6 +93,12 @@ async function load(): Promise<void> {
   loadError.value = null;
   try {
     const detail = await store.fetchSession(props.id);
+    if (detail.status === "analyzed") {
+      // The report is its own page; keep the wizard as the step that takes
+      // the user there instead of showing a dead-end placeholder.
+      await router.replace(reportPath.value);
+      return;
+    }
     if (detail.status === "jd_ready" && detail.context) {
       showContext.value = true;
     }
@@ -167,7 +174,10 @@ async function runAnalysis(text: string): Promise<void> {
     // Context is an analysis input: save it only when the user proceeds, then
     // run the dual-lens analysis.
     await store.saveContext(props.id, text);
-    await store.analyze(props.id);
+    const detail = await store.analyze(props.id);
+    if (detail.status === "analyzed") {
+      await router.push(reportPath.value);
+    }
   } catch (error) {
     analysisError.value = toUiError(error);
   } finally {

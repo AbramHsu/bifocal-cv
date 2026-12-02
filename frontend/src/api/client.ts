@@ -23,17 +23,35 @@ function parseError(body: unknown): { code: string; message: string; issues: unk
     return null;
   }
   const error = (body as { error?: ApiErrorPayload }).error;
-  if (typeof error !== "object" || error === null) {
-    return null;
+  if (typeof error === "object" && error !== null) {
+    return {
+      code: typeof error.code === "string" && error.code ? error.code : "http_error",
+      message:
+        typeof error.message === "string" && error.message
+          ? error.message
+          : "请求失败，请稍后重试。",
+      issues: Array.isArray(error.issues) ? error.issues : [],
+    };
   }
-  return {
-    code: typeof error.code === "string" && error.code ? error.code : "http_error",
-    message:
-      typeof error.message === "string" && error.message
-        ? error.message
-        : "请求失败，请稍后重试。",
-    issues: Array.isArray(error.issues) ? error.issues : [],
-  };
+
+  // FastAPI request-validation failures use {"detail": [...]} instead of the
+  // app's error envelope. Surface a readable message rather than the bare
+  // status code, and never assume the envelope is present.
+  const detail = (body as { detail?: unknown }).detail;
+  if (Array.isArray(detail) && detail.length > 0) {
+    const first = detail[0] as { msg?: unknown };
+    const raw = typeof first?.msg === "string" ? first.msg.trim() : "";
+    const cleaned = raw.replace(/^Value error,\s*/i, "");
+    return {
+      code: "validation_error",
+      message: cleaned
+        ? `提交内容有误：${cleaned}`
+        : "提交的内容不符合要求，请检查后重试。",
+      issues: detail,
+    };
+  }
+
+  return null;
 }
 
 export async function request<T>(path: string, init?: RequestInit): Promise<T> {

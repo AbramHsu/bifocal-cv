@@ -5,9 +5,11 @@ import { request } from "../api/client";
 import type {
   JdAnalysis,
   LlmSettings,
+  MatchReport,
   SessionDetail,
   SessionSummary,
   SettingsPayload,
+  SupplementIn,
   TestConnectionResult,
 } from "../api/types";
 
@@ -115,6 +117,26 @@ export const useSessionStore = defineStore("session", () => {
     return sessionAction(id, "/analyze", { method: "POST" });
   }
 
+  async function fetchReport(id: string): Promise<MatchReport> {
+    return request<MatchReport>(
+      `/api/sessions/${encodeURIComponent(id)}/report`,
+    );
+  }
+
+  async function saveSupplements(
+    id: string,
+    items: SupplementIn[],
+  ): Promise<SessionDetail> {
+    return sessionAction(id, "/supplements", {
+      method: "POST",
+      body: JSON.stringify({ items }),
+    });
+  }
+
+  async function rewrite(id: string): Promise<SessionDetail> {
+    return sessionAction(id, "/rewrite", { method: "POST" });
+  }
+
   async function createSession(title = ""): Promise<SessionDetail> {
     return withLoading(async () => {
       const detail = await request<SessionDetail>("/api/sessions", {
@@ -184,6 +206,9 @@ export const useSessionStore = defineStore("session", () => {
     updateJd,
     saveContext,
     analyze,
+    fetchReport,
+    saveSupplements,
+    rewrite,
     createSession,
     deleteSession,
     clearAll,
