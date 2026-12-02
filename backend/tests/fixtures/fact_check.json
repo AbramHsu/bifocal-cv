@@ -1,0 +1,41 @@
+{
+  "claims": [
+    {
+      "claim": "主导订单服务重构，将 P99 延迟从 800ms 降到 120ms。",
+      "section": "experience[0].bullets[0]",
+      "status": "supported",
+      "evidence": "主导订单服务重构，将 P99 延迟从 800ms 降到 120ms。",
+      "note": ""
+    },
+    {
+      "claim": "设计并落地分库分表方案，支撑日均十亿级订单写入。",
+      "section": "experience[0].bullets[1]",
+      "status": "supported",
+      "evidence": "设计并落地分库分表方案，支撑日均十亿级订单写入。",
+      "note": ""
+    },
+    {
+      "claim": "使用 Python 与 Django 开发支付对账系统，日处理对账文件 200 万条。",
+      "section": "experience[1].bullets[0]",
+      "status": "supported",
+      "evidence": "使用 Python 与 Django 开发支付对账系统，日处理对账文件 200 万条。",
+      "note": ""
+    },
+    {
+      "claim": "五年后端开发经验，专注高并发交易系统与云原生架构。",
+      "section": "summary",
+      "status": "derived",
+      "evidence": "由工作经历时间与项目技术栈概括而来，未引入新事实。",
+      "note": ""
+    },
+    {
+      "claim": "大促峰值 QPS 提升至 12 万。",
+      "section": "projects[0].bullets[1]",
+      "status": "unsupported",
+      "evidence": "无出处",
+      "note": "原简历与用户补充均未出现 12 万这一数字。"
+    }
+  ],
+  "summary": {"supported": 3, "derived": 1, "unsupported": 1},
+  "repaired": false
+}

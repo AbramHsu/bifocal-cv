@@ -91,6 +91,28 @@ class OptimizedPatch(_Model):
     value: str | None = None
 
 
+FACT_CHECK_STATUSES = frozenset({"supported", "derived", "unsupported"})
+FACT_CHECK_SUMMARY_KEYS = ("supported", "derived", "unsupported")
+
+
+class FactCheckClaim(_Model):
+    """One factual statement extracted from the optimized resume."""
+
+    claim: str = ""
+    section: str = ""
+    status: Literal["supported", "derived", "unsupported"] = "unsupported"
+    evidence: str = ""
+    note: str = ""
+
+
+class FactCheckReport(_Model):
+    claims: list[FactCheckClaim] = Field(default_factory=list)
+    summary: dict[str, int] = Field(
+        default_factory=lambda: {key: 0 for key in FACT_CHECK_SUMMARY_KEYS}
+    )
+    repaired: bool = False
+
+
 def _mapping(value: object) -> dict:
     return value if isinstance(value, dict) else {}
 
@@ -138,3 +160,48 @@ def normalize_optimized(data: dict | None) -> OptimizedResume:
         change_log=_change_log(raw.get("change_log")),
         notes=_text_list(raw.get("notes")),
     )
+
+
+def _claim_status(value: object) -> str:
+    """Only the three known statuses pass; anything else is unsupported.
+
+    An unknown status must never be treated as supported, or it could slip
+    through the export gate.
+    """
+    if isinstance(value, str):
+        normalized = value.strip().lower()
+        if normalized in FACT_CHECK_STATUSES:
+            return normalized
+    return "unsupported"
+
+
+def normalize_fact_check(data: dict | None) -> FactCheckReport:
+    """Coerce arbitrary fact-check output into a :class:`FactCheckReport`.
+
+    Claims without text cannot be located in the resume and are dropped; the
+    summary is always recomputed from the kept claims so it can never disagree
+    with them, and ``repaired`` starts false (repair is a later stage).
+    """
+    raw = _mapping(data)
+    entries = raw.get("claims")
+    claims: list[FactCheckClaim] = []
+    if isinstance(entries, list):
+        for entry in entries:
+            item = _mapping(entry)
+            claim = _text(item.get("claim")).strip()
+            if not claim:
+                continue
+            claims.append(
+                FactCheckClaim(
+                    claim=claim,
+                    section=_text(item.get("section")),
+                    status=_claim_status(item.get("status")),
+                    evidence=_text(item.get("evidence")),
+                    note=_text(item.get("note")),
+                )
+            )
+
+    summary = {key: 0 for key in FACT_CHECK_SUMMARY_KEYS}
+    for claim in claims:
+        summary[claim.status] += 1
+    return FactCheckReport(claims=claims, summary=summary, repaired=False)
