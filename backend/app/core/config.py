@@ -5,6 +5,7 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 
 class Settings(BaseSettings):
     data_dir: Path = Path("data")
+    frontend_dist: Path | None = None
     host: str = "127.0.0.1"
     port: int = 8000
     llm_base_url: str = "https://api.deepseek.com"

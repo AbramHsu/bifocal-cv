@@ -1,5 +1,10 @@
+from pathlib import Path
+
 from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse
+from starlette.exceptions import HTTPException as StarletteHTTPException
+from starlette.responses import Response
+from starlette.staticfiles import StaticFiles
 
 from app.api import analyze, export, factcheck, health, interview, jd, resume
 from app.api import rewrite, sessions
@@ -8,6 +13,46 @@ from app.core.config import Settings, get_settings
 from app.core.db import Database
 from app.core.errors import AppError
 from app.core.llm import LLMError
+
+
+class SPAStaticFiles(StaticFiles):
+    """Static files with an index.html fallback for client-side routes.
+
+    ``html=True`` alone serves index.html for ``/`` but answers 404 on a direct
+    reload of a vue-router history URL such as ``/sessions/<id>``. Fall back to
+    index.html for extension-less paths; missing assets keep returning 404.
+    """
+
+    async def get_response(self, path: str, scope) -> Response:
+        try:
+            return await super().get_response(path, scope)
+        except StarletteHTTPException as exc:
+            if exc.status_code == 404 and self._is_spa_route(path):
+                return await super().get_response("index.html", scope)
+            raise
+
+    @staticmethod
+    def _is_spa_route(path: str) -> bool:
+        # Starlette hands us OS-separated paths on Windows ("api\\x"), so
+        # normalize separators before deciding whether this is an API path.
+        normalized = path.replace("\\", "/").lstrip("/")
+        if normalized == "api" or normalized.startswith("api/"):
+            # Unknown API paths must stay 404 JSON, not the app shell.
+            return False
+        return not Path(normalized).suffix
+
+
+def resolve_frontend_dist(settings: Settings) -> Path | None:
+    candidates = [
+        settings.frontend_dist,
+        Path(__file__).resolve().parents[2] / "frontend" / "dist",  # repo checkout
+        Path(__file__).resolve().parents[1] / "frontend" / "dist",  # container
+    ]
+    for candidate in candidates:
+        if candidate is not None and candidate.is_dir():
+            return candidate
+    return None
+
 
 LLM_ERROR_STATUS = {
     "missing_api_key": 400,
@@ -52,6 +97,11 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(interview.router)
     app.include_router(export.router)
     app.include_router(settings_api.router)
+
+    frontend_dist = resolve_frontend_dist(settings)
+    if frontend_dist is not None:
+        # Mounted last so every /api router above takes precedence.
+        app.mount("/", SPAStaticFiles(directory=frontend_dist, html=True), name="frontend")
     return app
 
 
