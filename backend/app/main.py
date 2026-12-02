@@ -1,7 +1,7 @@
 from fastapi import FastAPI
 from app.core.config import Settings, get_settings
 from app.core.db import Database
-from app.api import health
+from app.api import health, sessions
 
 
 def create_app(settings: Settings | None = None) -> FastAPI:
@@ -13,6 +13,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.state.settings = settings
     app.state.db = db
     app.include_router(health.router)
+    app.include_router(sessions.router)
     return app
 
 
